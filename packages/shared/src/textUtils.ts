@@ -62,11 +62,7 @@ export function getFontString(
   units: string,
   fontFamily: string,
 ): string {
-  let fontString = `${weight} `;
-  fontString += size;
-  fontString += `${units} `;
-  fontString += fontFamily;
-  return fontString;
+  return `${weight} ${size}${units} ${fontFamily}`;
 }
 
 // Markdown link
@@ -164,4 +160,4 @@ export function breakLinesIntoChunks(
   }
 
   return result;
-} //
+}

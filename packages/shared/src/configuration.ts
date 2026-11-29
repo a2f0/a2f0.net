@@ -1,107 +1,4 @@
-interface ICoordinate {
-  x: number;
-  y: number;
-}
-
-interface IResumeConfiguration {
-  documentWidth: number;
-  documentHeight: number;
-  darkForegroundColor: string;
-  darkBackgroundColor: string;
-  darkHighlightColor: string;
-  lightForegroundColor: string;
-  lightBackgroundColor: string;
-  lightHighlightColor: string;
-  standardFontSize: number;
-  pixelsPerPoint: number;
-  startX: number;
-  startY: number;
-  rightPanelStartY: number;
-  units: string;
-  fontFamily: string;
-  headerSize: number;
-  headerSpacing: number;
-  hyphenSpacing: number;
-  centerBulletMargin: number;
-  namePos: ICoordinate;
-  nameSize: number;
-  nameWeight: number;
-  nameYPosMiddle: number;
-  leftPanelPos: ICoordinate;
-  leftPanelPercentage: number;
-  leftPanelWidth: number;
-  leftPanelMargin: number;
-  rightPanelPos: ICoordinate;
-  rightPanelPercentage: number;
-  rightPanelWidth: number;
-  addressPos: ICoordinate;
-  addressYPosMiddle: number;
-  addressSize: number;
-  verticalDividerPos: ICoordinate;
-  verticalDividerHeight: number;
-  rightPanelMargin: number;
-  rightPanelStartX: number;
-  addressLineStrokeWidth: number;
-  addressLineSpacing: number;
-  addressLineYPos: number;
-  addressLineWidth: number;
-  addressLineX2: number;
-  addressLineX1: number;
-  phoneNumberSize: number;
-  phoneNumberPos: ICoordinate;
-  phoneNumberYPosMiddle: number;
-  emailSize: number;
-  emailPos: ICoordinate;
-  experienceHeader: string;
-  experienceHeaderSize: number;
-  experienceHeaderXPos: number;
-  experienceHeaderYPos: number;
-  positionVerticalSpacing: number;
-  positionTitleWeight: number;
-  positionTitleSize: number;
-  positionTitleColor: string;
-  positionTitleXPos: number;
-  positionTitleYPosStart: number;
-  positionDateRangeWeight: number;
-  positionDateRangeSize: number;
-  positionDateRangeColor: string;
-  positionCompanyWeight: number;
-  positionCompanySize: number;
-  positionCompanyColor: string;
-  positionCompanyXPos: number;
-  positionCompanyYPosStart: number;
-  positionAccomplishmentHeaderSpacing: number;
-  positionAccomplishmentSpacing: number;
-  positionAccomplishmentLineSpacing: number;
-  positionAccomplishmentWeight: number;
-  positionAccomplishmentSize: number;
-  positionAccomplishmentColor: string;
-  positionAccomplishmentBulletRadius: number;
-  positionAccomplishmentBulletXPos: number;
-  positionAccomplishmentBulletMargin: number;
-  positionAccomplishmentXPos: number;
-  positionAccomplishmentMaxWidth: number;
-  positionBulletRadius: number;
-  educationHeaderWeight: number;
-  educationHeaderSize: number;
-  educationHeaderXPos: number;
-  educationHeader: string;
-  educationWeight: number;
-  educationSize: number;
-  educationColor: string;
-  educationXPos: number;
-  educationBulletRadius: number;
-  educationVerticalSpacing: number;
-  internetPresencesHeaderYPos: number;
-  internetPresencesHeaderSize: number;
-  internetPresencesLineSpacing: number;
-  internetPresencesLineYPos: number;
-  internetPresencesLineWidth: number;
-  internetPresencesYPos: number;
-  internetPresencesSize: number;
-}
-
-class ResumeConfiguration implements IResumeConfiguration {
+class ResumeConfiguration {
   documentWidth = 612;
   documentHeight = 792;
   darkForegroundColor = "#DCDCDC";
@@ -135,17 +32,14 @@ class ResumeConfiguration implements IResumeConfiguration {
   addressPos = { x: this.startX, y: this.startY + this.nameSize };
   addressSize = this.standardFontSize;
   addressYPosMiddle = this.addressPos.y + this.addressSize / 2;
-  addressWeight = 400;
   verticalDividerPos = { x: this.leftPanelWidth, y: 20 };
   verticalDividerHeight = this.documentHeight - 60;
   rightPanelMargin = this.leftPanelMargin;
   rightPanelStartX = this.verticalDividerPos.x + this.centerBulletMargin;
-  addressLineStrokeWidth = 1;
   addressLineSpacing = 6;
   addressLineYPos =
     this.addressPos.y + this.addressSize + this.addressLineSpacing;
   addressLineWidth = this.leftPanelWidth * (1 / 3);
-  addressLineX2 = this.verticalDividerPos.x;
   addressLineX1 = this.verticalDividerPos.x - this.addressLineWidth;
   phoneNumberSize = this.addressSize;
   phoneNumberPos = {
@@ -165,24 +59,16 @@ class ResumeConfiguration implements IResumeConfiguration {
   positionVerticalSpacing = 12;
   positionTitleWeight = 400;
   positionTitleSize = this.standardFontSize;
-  positionTitleColor = "white";
   positionTitleXPos = this.rightPanelStartX;
   positionTitleYPosStart =
     this.experienceHeaderYPos + this.positionTitleSize + this.headerSpacing;
   positionDateRangeWeight = 400;
   positionDateRangeSize = this.standardFontSize;
-  positionDateRangeColor = "white";
-  positionCompanyWeight = 400;
-  positionCompanySize = this.positionTitleSize;
-  positionCompanyColor = "white";
-  positionCompanyXPos = this.rightPanelStartX;
-  positionCompanyYPosStart = this.positionTitleYPosStart;
   positionAccomplishmentHeaderSpacing = 1;
   positionAccomplishmentSpacing = 1;
   positionAccomplishmentLineSpacing = 1;
   positionAccomplishmentWeight = 400;
   positionAccomplishmentSize = this.positionTitleSize;
-  positionAccomplishmentColor = "white";
   positionAccomplishmentBulletRadius = 1;
   positionAccomplishmentBulletXPos =
     this.rightPanelStartX + this.positionAccomplishmentBulletRadius * 2;
@@ -196,15 +82,12 @@ class ResumeConfiguration implements IResumeConfiguration {
     this.positionAccomplishmentBulletMargin +
     this.positionAccomplishmentBulletRadius;
   positionBulletRadius = 2.75;
-  educationHeaderWeight = 400;
   educationHeaderSize = this.headerSize;
   educationHeaderXPos = this.rightPanelStartX;
   educationHeader = "EDUCATION";
   educationWeight = 400;
   educationSize = this.addressSize;
-  educationColor = "white";
   educationXPos = this.rightPanelStartX;
-  educationBulletRadius = this.positionBulletRadius;
   educationVerticalSpacing = this.positionVerticalSpacing;
   internetPresencesHeaderYPos = this.documentHeight - 97;
   internetPresencesHeaderSize = this.headerSize;

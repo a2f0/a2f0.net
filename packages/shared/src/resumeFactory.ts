@@ -8,8 +8,10 @@ import {
   breakLinesIntoChunks,
   type ChunkedLine,
   extractLinks,
+  getFontString,
+  getTextWidthInPoints,
+  wrapLabel,
 } from "./textUtils";
-import { getFontString, getTextWidthInPoints, wrapLabel } from "./textUtils";
 
 // Mobile layout positions (in points).
 const MOBILE_TOP_MARGIN = 5.5;
@@ -91,6 +93,44 @@ export default abstract class ResumeFactory {
     return this.mobileDocumentWidthPt - xPos - config.rightPanelMargin;
   }
 
+  private renderLineChunks(
+    chunks: ChunkedLine["chunks"],
+    xPos: number,
+    yPos: number,
+    fontSize: number,
+    font: string,
+    id: string,
+  ): number {
+    let currentXPos = xPos;
+    for (const chunk of chunks) {
+      if (chunk.isMatch) {
+        invariant(chunk.url, "Expected a url for a match");
+        this.addTextWithLink(
+          currentXPos,
+          yPos,
+          fontSize,
+          this.fontFamily,
+          this.foregroundColor,
+          chunk.text,
+          chunk.url,
+          id,
+        );
+      } else {
+        this.addText(
+          currentXPos,
+          yPos,
+          fontSize,
+          this.fontFamily,
+          this.foregroundColor,
+          chunk.text,
+          id,
+        );
+      }
+      currentXPos += getTextWidthInPoints(chunk.text, font);
+    }
+    return currentXPos;
+  }
+
   // Renders wrapped lines, flowing each chunk after the previous one so lines
   // containing links keep their text and link segments in sequence. Returns
   // the y position following the last line.
@@ -111,33 +151,14 @@ export default abstract class ResumeFactory {
     );
     let currentYPos = yPos;
     for (let k = 0; k < lines.length; k++) {
-      let currentXPos = xPos;
-      for (const chunk of lines[k].chunks) {
-        if (chunk.isMatch) {
-          invariant(chunk.url, "Expected a url for a match");
-          this.addTextWithLink(
-            currentXPos,
-            currentYPos,
-            fontSize,
-            this.fontFamily,
-            this.foregroundColor,
-            chunk.text,
-            chunk.url,
-            `${idPrefix}-${k}`,
-          );
-        } else {
-          this.addText(
-            currentXPos,
-            currentYPos,
-            fontSize,
-            this.fontFamily,
-            this.foregroundColor,
-            chunk.text,
-            `${idPrefix}-${k}`,
-          );
-        }
-        currentXPos += getTextWidthInPoints(chunk.text, font);
-      }
+      this.renderLineChunks(
+        lines[k].chunks,
+        xPos,
+        currentYPos,
+        fontSize,
+        font,
+        `${idPrefix}-${k}`,
+      );
       currentYPos += fontSize;
       if (k < lines.length - 1) {
         currentYPos += lineSpacing;
@@ -463,33 +484,14 @@ export default abstract class ResumeFactory {
     const lineChunks = breakLinesIntoChunks([plainString], matches);
     invariant(lineChunks.length === 1, "Expected 1 line chunk");
     const chunkedLine = lineChunks[0];
-    let currentXPos = companyNameXPos;
-    for (const chunk of chunkedLine.chunks) {
-      if (chunk.isMatch) {
-        invariant(chunk.url, "Expected a url for a match");
-        this.addTextWithLink(
-          currentXPos,
-          yPos,
-          config.positionTitleSize,
-          this.fontFamily,
-          this.foregroundColor,
-          chunk.text,
-          chunk.url,
-          `positionCompanyName-${i}`,
-        );
-      } else {
-        this.addText(
-          currentXPos,
-          yPos,
-          config.positionTitleSize,
-          this.fontFamily,
-          this.foregroundColor,
-          chunk.text,
-          `positionCompanyName-${i}`,
-        );
-      }
-      currentXPos += getTextWidthInPoints(chunk.text, positionTitleFont);
-    }
+    const currentXPos = this.renderLineChunks(
+      chunkedLine.chunks,
+      companyNameXPos,
+      yPos,
+      config.positionTitleSize,
+      positionTitleFont,
+      `positionCompanyName-${i}`,
+    );
 
     // Hyphen After Company Name
     const hyphen2XPos = currentXPos + config.hyphenSpacing;

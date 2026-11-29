@@ -58,11 +58,7 @@ export default class PdfResumeFactory extends ResumeFactory {
     text: string,
     url: string,
   ) {
-    this.encodedResume.setFont(fontFamily);
-    this.encodedResume.setFontSize(fontSize);
-    this.encodedResume.setTextColor(color.hex());
-    const options: TextOptionsLight = { baseline: "middle" };
-    this.encodedResume.text(text, x, y, options);
+    this.addText(x, y, fontSize, fontFamily, color, text);
     const dimensions = this.encodedResume.getTextDimensions(text);
     const halfFontHeight = fontSize / 2;
     this.encodedResume.link(x, y - halfFontHeight, dimensions.w, dimensions.h, {

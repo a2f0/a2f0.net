@@ -59,7 +59,7 @@ export default class SvgResumeFactory extends ResumeFactory {
     this.encodedResume.appendChild(rectToAdd);
   }
 
-  protected addText(
+  private createTextElement(
     x: number,
     y: number,
     fontSize: number,
@@ -67,7 +67,8 @@ export default class SvgResumeFactory extends ResumeFactory {
     color: ReturnType<typeof Color>,
     text: string,
     id: string,
-  ) {
+    className?: string,
+  ): SVGTextElement {
     const textToAdd = document.createElementNS(
       "http://www.w3.org/2000/svg",
       "text",
@@ -80,9 +81,26 @@ export default class SvgResumeFactory extends ResumeFactory {
     textToAdd.setAttribute("dominant-baseline", "middle");
     // Keep leading spaces in chunked line fragments from collapsing
     textToAdd.style.whiteSpace = "pre";
+    if (className) {
+      textToAdd.setAttribute("class", className);
+    }
     textToAdd.setAttribute("id", id);
     textToAdd.innerHTML = text;
-    this.encodedResume.appendChild(textToAdd);
+    return textToAdd;
+  }
+
+  protected addText(
+    x: number,
+    y: number,
+    fontSize: number,
+    fontFamily: string,
+    color: ReturnType<typeof Color>,
+    text: string,
+    id: string,
+  ) {
+    this.encodedResume.appendChild(
+      this.createTextElement(x, y, fontSize, fontFamily, color, text, id),
+    );
   }
 
   protected addTextWithLink(
@@ -100,22 +118,18 @@ export default class SvgResumeFactory extends ResumeFactory {
       "a",
     );
     linkToAdd.setAttribute("href", url);
-
-    const textToAdd = document.createElementNS(
-      "http://www.w3.org/2000/svg",
-      "text",
+    linkToAdd.appendChild(
+      this.createTextElement(
+        x,
+        y,
+        fontSize,
+        fontFamily,
+        color,
+        text,
+        id,
+        "hoverable",
+      ),
     );
-    textToAdd.setAttribute("x", x + units);
-    textToAdd.setAttribute("y", y + units);
-    textToAdd.setAttribute("font-size", fontSize + units);
-    textToAdd.setAttribute("font-family", fontFamily);
-    textToAdd.setAttribute("fill", this.colorValue(color));
-    textToAdd.setAttribute("dominant-baseline", "middle");
-    textToAdd.style.whiteSpace = "pre";
-    textToAdd.setAttribute("class", "hoverable");
-    textToAdd.innerHTML = text;
-    textToAdd.setAttribute("id", id);
-    linkToAdd.appendChild(textToAdd);
     this.encodedResume.appendChild(linkToAdd);
   }
 
