@@ -1,3 +1,5 @@
+import { resumeConfiguration } from "@a2f0/shared/configuration";
+import resume from "@a2f0/shared/resume.json";
 import type { Icon } from "@phosphor-icons/react";
 import { BezierCurveIcon } from "@phosphor-icons/react/dist/csr/BezierCurve";
 import { CodeIcon } from "@phosphor-icons/react/dist/csr/Code";
@@ -9,8 +11,6 @@ import { RulerIcon } from "@phosphor-icons/react/dist/csr/Ruler";
 import { SunIcon } from "@phosphor-icons/react/dist/csr/Sun";
 import Link from "next/link";
 import { useRouter } from "next/router";
-
-import { resumeConfiguration } from "@a2f0/shared/configuration";
 import { useAppDispatch, useAppSelector } from "../../lib/hooks";
 import {
   selectForegroundColor,
@@ -20,7 +20,6 @@ import {
   setHighlightColor,
   setScale,
 } from "../../lib/resumeConfigSlice";
-import resume from "@a2f0/shared/resume.json";
 import CheckMark from "./CheckMark";
 import { useDropdownMenu } from "./DropdownMenuContext";
 import MenuAction from "./MenuAction";
@@ -28,14 +27,24 @@ import MenuDivider from "./MenuDivider";
 import MenuIcon from "./MenuIcon";
 import MenuLabel from "./MenuLabel";
 
-const {
-  darkForegroundColor,
-  darkBackgroundColor,
-  darkHighlightColor,
-  lightForegroundColor,
-  lightBackgroundColor,
-  lightHighlightColor,
-} = resumeConfiguration;
+const THEME_OPTIONS = [
+  {
+    id: "darkThemeMenuOption",
+    foreground: resumeConfiguration.darkForegroundColor,
+    background: resumeConfiguration.darkBackgroundColor,
+    highlight: resumeConfiguration.darkHighlightColor,
+    icon: MoonIcon,
+    label: "Dark Theme",
+  },
+  {
+    id: "lightThemeMenuOption",
+    foreground: resumeConfiguration.lightForegroundColor,
+    background: resumeConfiguration.lightBackgroundColor,
+    highlight: resumeConfiguration.lightHighlightColor,
+    icon: SunIcon,
+    label: "Light Theme",
+  },
+] as const;
 
 const ViewMenu = () => {
   const { close } = useDropdownMenu();
@@ -44,17 +53,10 @@ const ViewMenu = () => {
   const foregroundColor = useAppSelector(selectForegroundColor);
   const scale = useAppSelector(selectScale);
 
-  const setDarkTheme = () => {
-    dispatch(setForegroundColor(darkForegroundColor));
-    dispatch(setBackgroundColor(darkBackgroundColor));
-    dispatch(setHighlightColor(darkHighlightColor));
-    close();
-  };
-
-  const setLightTheme = () => {
-    dispatch(setForegroundColor(lightForegroundColor));
-    dispatch(setBackgroundColor(lightBackgroundColor));
-    dispatch(setHighlightColor(lightHighlightColor));
+  const applyTheme = (theme: (typeof THEME_OPTIONS)[number]) => {
+    dispatch(setForegroundColor(theme.foreground));
+    dispatch(setBackgroundColor(theme.background));
+    dispatch(setHighlightColor(theme.highlight));
     close();
   };
 
@@ -97,32 +99,24 @@ const ViewMenu = () => {
   return (
     <>
       <ul aria-label="Theme">
-        <li>
-          <MenuAction
-            type="button"
-            id="darkThemeMenuOption"
-            aria-pressed={foregroundColor === darkForegroundColor}
-            onClick={setDarkTheme}
-            $scale={scale}
-          >
-            <CheckMark $isActive={foregroundColor === darkForegroundColor} />
-            <MenuIcon icon={MoonIcon} scale={scale} />
-            <MenuLabel>Dark Theme</MenuLabel>
-          </MenuAction>
-        </li>
-        <li>
-          <MenuAction
-            type="button"
-            id="lightThemeMenuOption"
-            aria-pressed={foregroundColor === lightForegroundColor}
-            onClick={setLightTheme}
-            $scale={scale}
-          >
-            <CheckMark $isActive={foregroundColor === lightForegroundColor} />
-            <MenuIcon icon={SunIcon} scale={scale} />
-            <MenuLabel>Light Theme</MenuLabel>
-          </MenuAction>
-        </li>
+        {THEME_OPTIONS.map((theme) => {
+          const isActive = foregroundColor === theme.foreground;
+          return (
+            <li key={theme.id}>
+              <MenuAction
+                type="button"
+                id={theme.id}
+                aria-pressed={isActive}
+                onClick={() => applyTheme(theme)}
+                $scale={scale}
+              >
+                <CheckMark $isActive={isActive} />
+                <MenuIcon icon={theme.icon} scale={scale} />
+                <MenuLabel>{theme.label}</MenuLabel>
+              </MenuAction>
+            </li>
+          );
+        })}
       </ul>
       <MenuDivider />
       <ul aria-label="Size">
