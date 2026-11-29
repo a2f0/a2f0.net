@@ -54,17 +54,14 @@ async function editScenario(remoteChange: boolean, replace: boolean) {
         />,
       ),
     );
-    let editor: HTMLTextAreaElement | undefined;
-    await act(async () => {
-      editor = setTextareaValue(element, "My draft");
-    });
+    const editor = await act(async () => setTextareaValue(element, "My draft"));
     expect(element.textContent).toContain("Unsaved changes");
     if (remoteChange)
       await act(async () => {
         snapshot = { ...snapshot, text: "Remote edit" };
         for (const listener of listeners) listener();
       });
-    expect(editor?.value).toBe("My draft");
+    expect(editor.value).toBe("My draft");
     const button = element.querySelector<HTMLButtonElement>(
       ".drive-dialog-actions button",
     );
@@ -72,7 +69,7 @@ async function editScenario(remoteChange: boolean, replace: boolean) {
     expect(confirm).toHaveBeenCalledTimes(remoteChange ? 1 : 0);
     if (remoteChange && !replace) {
       expect(setText).not.toHaveBeenCalled();
-      expect(editor?.value).toBe("My draft");
+      expect(editor.value).toBe("My draft");
       expect(snapshot.text).toBe("Remote edit");
       expect(element.textContent).toContain("Unsaved changes");
     } else {

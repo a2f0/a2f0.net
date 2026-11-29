@@ -309,7 +309,7 @@ test("disconnect shuts down established sync and persists the choice across reop
   await reopened?.close();
 });
 
-async function bringOnlineAndWaitForBackfill(client: (typeof clients)[number]) {
+async function bringOnlineAndWaitForBackfill(client: FakeClient) {
   const backfill = Promise.withResolvers<void>();
   client.backfill.mockImplementation(() => {
     backfill.resolve();

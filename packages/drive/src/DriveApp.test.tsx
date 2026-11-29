@@ -4,8 +4,10 @@ import { ThemeProvider } from "@tearleads/windowing";
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import type { DriveHost } from "./host";
+
 let calls = 0;
-let finishBoot: (value: { close(): Promise<void> } | null) => void;
+let finishBoot: (value: DriveHost | null) => void;
 let failBoot: (cause: Error) => void;
 mock.module("./host", () => ({
   openDrive() {
@@ -84,7 +86,7 @@ test("closing the app during SQLite startup closes the late host without renderi
       async close() {
         closes += 1;
       },
-    });
+    } as unknown as DriveHost);
   });
   expect(closes).toBe(1);
   expect(element.textContent).toBe("");
@@ -128,4 +130,105 @@ test("a failed start returns to onboarding with its error", async () => {
   expect(element.textContent).toContain("no storage");
   expect(button(element, "Create a drive").disabled).toBe(false);
   await act(async () => root.unmount());
+});
+
+test("workspace sidebar reflects unauthenticated, online, offline, and blocked states", async () => {
+  const sessionListeners = new Set<() => void>();
+  const networkListeners = new Set<() => void>();
+  const billingListeners = new Set<() => void>();
+  let sessionSnapshot = {
+    containerId: null as string | null,
+    isAuthenticated: false,
+  };
+  let online = true;
+  let isBlocked = false;
+  const viewSnapshot = {
+    ready: true,
+    containers: [],
+    linkedContainerIdsByDocumentId: new Map(),
+    documentSummariesByContainerId: new Map(),
+  };
+  const noopSubscribe = () => () => undefined;
+  const host = {
+    client: {
+      session: {
+        subscribe(listener: () => void) {
+          sessionListeners.add(listener);
+          return () => sessionListeners.delete(listener);
+        },
+        get snapshot() {
+          return sessionSnapshot;
+        },
+      },
+      network: {
+        subscribe(listener: () => void) {
+          networkListeners.add(listener);
+          return () => networkListeners.delete(listener);
+        },
+        get online() {
+          return online;
+        },
+      },
+      syncBillingGate: {
+        subscribe(listener: () => void) {
+          billingListeners.add(listener);
+          return () => billingListeners.delete(listener);
+        },
+        get isBlocked() {
+          return isBlocked;
+        },
+      },
+      runtime: { subscribe: noopSubscribe },
+      documents: {
+        open: () => ({ getSnapshot: () => ({ documentId: null }) }),
+      },
+    },
+    contents: {
+      view: {
+        subscribe: noopSubscribe,
+        getSnapshot: () => viewSnapshot,
+        setActiveContainer: () => undefined,
+      },
+      reconciler: { setActiveContainer: () => undefined },
+      containerStore: {},
+    },
+    closed: new Promise<void>(() => undefined),
+    close: async () => undefined,
+  } as unknown as DriveHost;
+
+  const element = document.createElement("div");
+  const root = createRoot(element);
+  try {
+    await act(async () => root.render(<DriveApp />));
+    await act(async () => finishBoot(host));
+    expect(element.querySelector(".drive-connection")?.textContent).toContain(
+      "On this device",
+    );
+
+    await act(async () => {
+      sessionSnapshot = { containerId: null, isAuthenticated: true };
+      for (const listener of sessionListeners) listener();
+    });
+    expect(element.querySelector(".drive-connection")?.textContent).toContain(
+      "Connected to Tearleads",
+    );
+
+    await act(async () => {
+      online = false;
+      for (const listener of networkListeners) listener();
+    });
+    expect(element.querySelector(".drive-connection")?.textContent).toContain(
+      "Working offline",
+    );
+
+    await act(async () => {
+      isBlocked = true;
+      for (const listener of billingListeners) listener();
+    });
+    expect(element.querySelector(".drive-connection")?.textContent).toContain(
+      "Sync needs attention",
+    );
+  } finally {
+    await act(async () => root.unmount());
+  }
 });

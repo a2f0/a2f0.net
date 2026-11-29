@@ -79,15 +79,12 @@ test("a drive that closes under an edited note keeps the draft and offers to reo
   const confirm = spyOn(window, "confirm").mockReturnValue(true);
   try {
     await act(async () => root.render(<DriveApp />));
-    let editor: HTMLTextAreaElement | undefined;
-    await act(async () => {
-      editor = setTextareaValue(element, "My draft");
-    });
+    const editor = await act(async () => setTextareaValue(element, "My draft"));
     expect(element.textContent).toContain("Unsaved changes");
     await act(async () => crashed.resolve());
     // The note and its draft stay, so the text can still be copied.
-    expect(element.querySelector("textarea")).toBe(editor ?? null);
-    expect(editor?.value).toBe("My draft");
+    expect(element.querySelector("textarea")).toBe(editor);
+    expect(editor.value).toBe("My draft");
     const notice = element.querySelector(".drive-dialog .drive-error");
     expect(notice?.textContent).toContain("Copy any unsaved text");
     const reopen = [...element.querySelectorAll("button")].find(
