@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import type {
-  DocumentSnapshot,
-  DocumentStore,
-  DocumentSummary,
-} from "@tearleads/client-sdk";
+import type { DocumentSnapshot, DocumentStore } from "@tearleads/client-sdk";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import {
+  makeDocumentSnapshot,
+  makeDocumentSummary,
+} from "../test/documentFixtures";
 import { DocumentPanel } from "./DocumentPanel";
 import type { DriveHost } from "./host";
 
@@ -24,32 +24,23 @@ async function downloadScenario(cached: boolean, mismatch: boolean) {
     byteLength: 4,
     contentSha256: "expected-content-hash",
   };
-  const summary: DocumentSummary = {
+  const summary = makeDocumentSummary({
     id: "local-document",
     documentId: "remote-document",
-    containerId: "folder",
     title: "Example",
-    updatedAt: "2026-10-11T00:00:00Z",
-  };
-  let snapshot: DocumentSnapshot = {
+  });
+  let snapshot: DocumentSnapshot = makeDocumentSnapshot({
     attachments: [attachment],
     attachmentStorageKeyBySlotId: cached ? { slot: "blob-key" } : {},
     attachmentStatusBySlotId:
       cached && mismatch ? { slot: "intent-mismatch" } : {},
     canAttach: false,
     canWrite: false,
-    currentAuthorId: null,
     documentId: summary.documentId,
-    documentKind: "note",
     effectiveAccessLevel: "read",
-    fieldValidationIssues: [],
-    ready: true,
-    rows: [],
-    structuredFields: {},
     text: "Example",
     title: "Example",
-    syncing: false,
-  };
+  });
   const sync = mock(async () => {
     snapshot = {
       ...snapshot,

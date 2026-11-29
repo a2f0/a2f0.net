@@ -1,21 +1,20 @@
 import {
   ArrowClockwiseIcon,
-  CaretRightIcon,
-  FileTextIcon,
   FolderPlusIcon,
-  FolderSimpleIcon,
-  HouseIcon,
-  MagnifyingGlassIcon,
-  PencilSimpleIcon,
   PlusIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
-import type { ContainerNode, DocumentSummary } from "@tearleads/client-sdk";
+import type { DocumentSummary } from "@tearleads/client-sdk";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Dialog } from "./Dialog";
 import { DocumentPanel } from "./DocumentPanel";
+import {
+  ExplorerContents,
+  type ExplorerDialog,
+  ExplorerItemDialog,
+  ExplorerTopbar,
+} from "./ExplorerContents";
 import type { DriveHost } from "./host";
-import { folderItems, folderName, folderPath, formatDate } from "./model";
+import { folderItems, folderName, folderPath } from "./model";
 import { errorMessage } from "./profile";
 
 export function Explorer({
@@ -36,9 +35,7 @@ export function Explorer({
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<DocumentSummary | null>(null);
-  const [dialog, setDialog] = useState<
-    "folder" | "note" | ContainerNode | null
-  >(null);
+  const [dialog, setDialog] = useState<ExplorerDialog | null>(null);
   const [name, setName] = useState("");
   const upload = useRef<HTMLInputElement>(null);
   const active = snapshot.containers.find((node) => node.id === activeId);
@@ -143,40 +140,13 @@ export function Explorer({
   };
   return (
     <main className="drive-main">
-      <div className="drive-topbar">
-        <nav aria-label="Folder path" className="drive-breadcrumbs">
-          <button
-            type="button"
-            onClick={() => onNavigate(null)}
-            aria-label="All drives"
-          >
-            <HouseIcon size={18} />
-          </button>
-          {path.map((node) => (
-            <span key={node.id}>
-              <CaretRightIcon size={12} />
-              <button
-                type="button"
-                onClick={() => onNavigate(node.id)}
-                aria-current={node.id === activeId ? "page" : undefined}
-              >
-                {folderName(node)}
-              </button>
-            </span>
-          ))}
-          {!activeId && <span>All drives</span>}
-        </nav>
-        <label className="drive-search">
-          <MagnifyingGlassIcon size={18} />
-          <span className="drive-sr-only">Search this folder</span>
-          <input
-            type="search"
-            placeholder="Search this folder"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-      </div>
+      <ExplorerTopbar
+        path={path}
+        activeId={activeId}
+        search={search}
+        onNavigate={onNavigate}
+        onSearch={setSearch}
+      />
       <div className="drive-main-heading">
         <div>
           <p className="drive-eyebrow">YOUR LITTLE CORNER OF THE CLOUD</p>
@@ -247,113 +217,21 @@ export function Explorer({
           <ArrowClockwiseIcon size={20} />
         </button>
       </div>
-      {!snapshot.ready ? (
-        <div className="drive-empty" role="status">
-          <FolderSimpleIcon size={42} />
-          <h2>Opening your files…</h2>
-        </div>
-      ) : folders.length + documents.length === 0 ? (
-        <div className="drive-empty">
-          <div className="drive-empty-icon">
-            <FolderSimpleIcon size={52} weight="duotone" />
-          </div>
-          <h2>
-            {search ? "Nothing by that name." : "Room for your next idea."}
-          </h2>
-          <p>
-            {search
-              ? "Try a different search in this folder."
-              : canWrite
-                ? "Drop an idea into a note, or give your files a new home."
-                : "Connect your identity to find your Tearleads folders."}
-          </p>
-          {!search && canWrite && (
-            <button
-              className="drive-text-button"
-              type="button"
-              onClick={() => beginCreate("note")}
-            >
-              Make your first note <CaretRightIcon size={14} />
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="drive-table-wrap">
-          <table className="drive-table">
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Type</th>
-                <th scope="col">Modified</th>
-                <th scope="col">
-                  <span className="drive-sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {folders.map((folder) => (
-                <tr key={folder.id}>
-                  <td>
-                    <button
-                      className="drive-file-name"
-                      type="button"
-                      onClick={() => onNavigate(folder.id)}
-                    >
-                      <span className="drive-file-icon drive-folder-icon">
-                        <FolderSimpleIcon size={24} weight="duotone" />
-                      </span>
-                      <span>{folderName(folder)}</span>
-                    </button>
-                  </td>
-                  <td>
-                    Folder
-                    {folder.syncState.status === "pending" ? " · Pending" : ""}
-                    {folder.syncState.status === "error" ? " · Sync error" : ""}
-                  </td>
-                  <td>{formatDate(folder.updatedAt)}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="drive-icon-button"
-                      disabled={busy || folder.effectiveAccessLevel === "read"}
-                      aria-label={`Rename ${folderName(folder)}`}
-                      onClick={() => {
-                        setName(folder.name);
-                        setDialog(folder);
-                      }}
-                    >
-                      <PencilSimpleIcon size={17} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {documents.map((document) => (
-                <tr key={document.id}>
-                  <td>
-                    <button
-                      className="drive-file-name"
-                      type="button"
-                      onClick={() => setSelected(document)}
-                    >
-                      <span className="drive-file-icon">
-                        <FileTextIcon size={23} />
-                      </span>
-                      <span>{document.title || "Untitled note"}</span>
-                    </button>
-                  </td>
-                  <td>
-                    {document.documentKind && document.documentKind !== "note"
-                      ? document.documentKind
-                      : "Document"}
-                  </td>
-                  <td>{formatDate(document.updatedAt)}</td>
-                  <td />
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ExplorerContents
+        ready={snapshot.ready}
+        folders={folders}
+        documents={documents}
+        search={search}
+        canWrite={canWrite}
+        busy={busy}
+        onNavigate={onNavigate}
+        onCreateNote={() => beginCreate("note")}
+        onRenameFolder={(folder) => {
+          setName(folder.name);
+          setDialog(folder);
+        }}
+        onSelectDocument={setSelected}
+      />
       <footer className="drive-main-footer">
         <span>
           {folders.length + documents.length}{" "}
@@ -363,58 +241,14 @@ export function Explorer({
         <span>{busy ? "Working…" : "Encrypted on this device"}</span>
       </footer>
       {dialog && (
-        <Dialog
-          title={
-            dialog === "folder"
-              ? "New folder"
-              : dialog === "note"
-                ? "New note"
-                : "Rename folder"
-          }
-          onClose={() => {
-            if (!busy) setDialog(null);
-          }}
-        >
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void run(create);
-            }}
-          >
-            <label htmlFor="drive-item-name">
-              {dialog === "note" ? "Title" : "Folder name"}
-            </label>
-            <input
-              id="drive-item-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-              maxLength={200}
-              disabled={busy}
-            />
-            <div className="drive-dialog-actions">
-              <button
-                type="button"
-                className="drive-secondary"
-                disabled={busy}
-                onClick={() => setDialog(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="drive-primary"
-                disabled={busy || !name.trim()}
-              >
-                {busy
-                  ? "Saving…"
-                  : typeof dialog === "object"
-                    ? "Rename"
-                    : "Create"}
-              </button>
-            </div>
-          </form>
-        </Dialog>
+        <ExplorerItemDialog
+          dialog={dialog}
+          name={name}
+          busy={busy}
+          onNameChange={setName}
+          onClose={() => setDialog(null)}
+          onSubmit={() => void run(create)}
+        />
       )}
       {selected && (
         <DocumentPanel

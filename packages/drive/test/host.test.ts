@@ -309,6 +309,17 @@ test("disconnect shuts down established sync and persists the choice across reop
   await reopened?.close();
 });
 
+async function bringOnlineAndWaitForBackfill(client: (typeof clients)[number]) {
+  const backfill = Promise.withResolvers<void>();
+  client.backfill.mockImplementation(() => {
+    backfill.resolve();
+    return undefined;
+  });
+  online = true;
+  for (const listener of networkListeners) listener(true);
+  await backfill.promise;
+}
+
 test("a previously connected drive opened offline reconnects when the network returns", async () => {
   const host = await openDrive(api, () => undefined, { kind: "create" });
   if (!host) throw new Error("Host did not open");
@@ -321,14 +332,7 @@ test("a previously connected drive opened offline reconnects when the network re
   const client = clients[1];
   expect(client.session.login).not.toHaveBeenCalled();
   expect(client.session.syncEnabled).toBe(false);
-  const backfill = Promise.withResolvers<void>();
-  client.backfill.mockImplementation(() => {
-    backfill.resolve();
-    return undefined;
-  });
-  online = true;
-  for (const listener of networkListeners) listener(true);
-  await backfill.promise;
+  await bringOnlineAndWaitForBackfill(client);
   expect(client.session.login).toHaveBeenCalledTimes(1);
   expect(client.session.registerIdentity).not.toHaveBeenCalled();
   expect(client.session.isAuthenticated).toBe(true);
@@ -377,14 +381,7 @@ test("a first failed connection retries when online without registering again", 
   client.session.login.mockRejectedValueOnce(new Error("Offline"));
   await expect(host.connect()).rejects.toThrow("Offline");
   expect(host.connection.getSnapshot()).toBe(true);
-  const backfill = Promise.withResolvers<void>();
-  client.backfill.mockImplementation(() => {
-    backfill.resolve();
-    return undefined;
-  });
-  online = true;
-  for (const listener of networkListeners) listener(true);
-  await backfill.promise;
+  await bringOnlineAndWaitForBackfill(client);
   expect(client.session.registerIdentity).toHaveBeenCalledTimes(1);
   expect(client.session.login).toHaveBeenCalledTimes(2);
   expect(client.session.syncEnabled).toBe(true);
