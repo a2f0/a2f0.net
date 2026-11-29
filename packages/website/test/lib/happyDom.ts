@@ -8,18 +8,43 @@ const ignore = () => undefined;
  * fallback (missing from Happy DOM) for the current Bun test file.
  */
 export function registerHappyDom() {
+  let installedResizeObserver = false;
+  let hadActEnvironment = false;
+  let previousActEnvironment: unknown;
+
   beforeAll(() => {
     GlobalRegistrator.register();
     // happy-dom has no ResizeObserver; the window layer observes its surface.
-    globalThis.ResizeObserver ??= class {
-      disconnect = ignore;
-      observe = ignore;
-      unobserve = ignore;
-    };
+    if (!globalThis.ResizeObserver) {
+      installedResizeObserver = true;
+      globalThis.ResizeObserver = class {
+        disconnect = ignore;
+        observe = ignore;
+        unobserve = ignore;
+      };
+    }
+    hadActEnvironment = Object.hasOwn(globalThis, "IS_REACT_ACT_ENVIRONMENT");
+    previousActEnvironment = Reflect.get(
+      globalThis,
+      "IS_REACT_ACT_ENVIRONMENT",
+    );
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   });
 
-  afterAll(() => GlobalRegistrator.unregister());
+  afterAll(() => {
+    if (installedResizeObserver) {
+      Reflect.deleteProperty(globalThis, "ResizeObserver");
+      installedResizeObserver = false;
+    }
+    if (hadActEnvironment) {
+      Object.assign(globalThis, {
+        IS_REACT_ACT_ENVIRONMENT: previousActEnvironment,
+      });
+    } else {
+      Reflect.deleteProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT");
+    }
+    GlobalRegistrator.unregister();
+  });
 }
 
 /** Finds a button within `scope` by its trimmed text content or `aria-label`. */

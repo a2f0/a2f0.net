@@ -451,7 +451,11 @@ describe("Website Display Properties", () => {
       const id = await theme.$("input").getValue();
       await theme.scrollIntoView();
       await theme.click();
-      await waitForRootAttribute("data-theme", id);
+      await waitForRootAttribute(
+        "data-theme",
+        id,
+        `${label} was not reachable on the narrow desktop`,
+      );
       expect((await displayLayout()).clipped).not.toContain(label);
     }
     for (const label of ["Lasers", "Galaxy"]) {

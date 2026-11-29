@@ -25,14 +25,18 @@ export const taskbar = (app: string) =>
 // shadow roots on the page, WebdriverIO's shadow-piercing `$` searches below
 // the root element unless a custom element is mounted, so `$("html")` finds
 // nothing on the desktop the page opens with; read the root directly.
-export const waitForRootAttribute = (name: string, value: string) =>
+export const waitForRootAttribute = (
+  name: string,
+  value: string,
+  timeoutMsg = `the page's root ${name} did not become ${value}`,
+) =>
   browser.waitUntil(
     async () =>
       (await browser.execute(
         (attribute) => document.documentElement.getAttribute(attribute),
         name,
       )) === value,
-    { timeoutMsg: `the page's root ${name} did not become ${value}` },
+    { timeoutMsg },
   );
 
 // A scrollbar changes the measured body width, replacing the SVG during

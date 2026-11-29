@@ -11,6 +11,8 @@ const DNBM_ASSETS_URL = "/dnbm/";
  * Mounts a `@a2f0/dnbm` app into its host container with its own actions hidden,
  * tracks its external state, keeps its shadow-root theme in sync, and reports
  * `onLoad` once ready (guarding against Strict Mode double-mount teardown).
+ * `mount` must be a stable reference (such as a module-level function) because
+ * changing it destroys and remounts the instance.
  */
 export function useDnbmInstance<Command extends string, State>(
   mount: (
