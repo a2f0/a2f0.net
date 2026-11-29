@@ -1,3 +1,4 @@
+import { interceptClickTracking } from "@a2f0/testing/clickTrackingProbe";
 import { $, $$, browser, expect } from "@wdio/globals";
 import { openFromStartMenu } from "../lib/desktop";
 
@@ -91,37 +92,14 @@ describe("click tracking boundaries", () => {
 
   it("keeps the local production preview inactive even without the WebDriver signal", async () => {
     await browser.setViewport({ width: 700, height: 900 });
-    const attempts: string[] = [];
-    const script = await browser.addInitScript<string>((emit) => {
-      Object.defineProperty(navigator, "webdriver", { get: () => false });
-      const originalFetch = window.fetch;
-      Object.defineProperty(window, "fetch", {
-        value(input: RequestInfo | URL, options?: RequestInit) {
-          const url = input instanceof Request ? input.url : String(input);
-          if (url.startsWith("https://ct.a2f0.net/")) {
-            emit(url);
-            return Promise.resolve(new Response(null, { status: 202 }));
-          }
-          return originalFetch(input, options);
-        },
-      });
-    });
-    script.on("data", (url) => attempts.push(url));
+    const tracking = await interceptClickTracking();
     try {
       await browser.url("/");
       await expect($(".routed-pane-appbar")).toBeExisting();
       await $(".routed-pane-taskbar button[aria-label='Menu']").click();
-      await browser.execute(() => window.dispatchEvent(new Event("pagehide")));
-      // A positive control proves interception and waits for the asynchronous
-      // browser-to-runner channel to deliver earlier attempts before asserting.
-      const probe = "https://ct.a2f0.net/__interception_probe__";
-      await browser.execute(async (url) => {
-        await fetch(url, { method: "POST" });
-      }, probe);
-      await browser.waitUntil(() => attempts.includes(probe));
-      expect(attempts).toEqual([probe]);
+      await tracking.expectNothingSent();
     } finally {
-      await script.remove();
+      await tracking.remove();
     }
   });
 });

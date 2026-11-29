@@ -3,6 +3,7 @@ import {
   expectHydratedErrorPage,
   expectIndexedAt,
   expectLinkPreviews,
+  expectThemeColor,
   fetchPath,
   fetchRobotsTxt,
   itServesLinkPreviewImage,
@@ -95,19 +96,6 @@ describe("Search metadata", () => {
   }
 
   it("colors the browser's chrome with the theme's desk", async () => {
-    const themeColors = () =>
-      browser.execute(() =>
-        [...document.querySelectorAll('meta[name="theme-color"]')].map((tag) =>
-          tag.getAttribute("content"),
-        ),
-      );
-    // One tag, so the browser cannot pick a stale one.
-    const showsColor = (color: string) =>
-      browser.waitUntil(
-        async () =>
-          JSON.stringify(await themeColors()) === JSON.stringify([color]),
-        { timeoutMsg: `the theme color did not become ${color}` },
-      );
     const themeSwitch = () =>
       $(".desktop-taskbar-end .system-tray-app:last-child > button");
     await browser.url("/");
@@ -116,14 +104,14 @@ describe("Search metadata", () => {
         "aria-label",
         "Switch to Paper theme",
       );
-      await showsColor("#000000");
+      await expectThemeColor("#000000");
       await themeSwitch().click();
       await waitForRootAttribute("data-theme", "paper");
-      await showsColor("#c8c8c8");
+      await expectThemeColor("#c8c8c8");
       // A saved choice recolors the chrome as the page loads.
       await browser.refresh();
       await waitForRootAttribute("data-theme", "paper");
-      await showsColor("#c8c8c8");
+      await expectThemeColor("#c8c8c8");
     } finally {
       await browser.execute(() => localStorage.removeItem("website.theme"));
     }

@@ -1,14 +1,9 @@
+import { expect, test } from "bun:test";
 import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  expect,
-  type Mock,
-  spyOn,
-  test,
-} from "bun:test";
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
+  applyOptOutSignal,
+  OPT_OUT_SIGNALS,
+  setupClickTrackingHarness,
+} from "./clickTrackingHarness";
 
 type StartClickTracking = () => (() => void) | undefined;
 
@@ -25,6 +20,9 @@ export interface StandaloneApp {
   load: () => Promise<{ startClickTracking: StartClickTracking }>;
 }
 
+const PRIVATE_CONTROLS_HTML =
+  '<a href="/private-file?token=secret" aria-label="Download private file" title="private file title" id="private-file-id" name="private-file-name">Private file</a><button aria-label="Rename private folder" title="private folder title" id="private-folder-id" name="private-folder-name">Private title</button><input value="recovery words"><textarea>Secret note</textarea><select><option>Private folder</option></select><div contenteditable="true">Secret note</div><div data-ct-ignore><button>Hidden action</button></div>';
+
 /**
  * Registers the privacy suite every standalone app's click tracking must pass:
  * inert imports, the exact production origin, fixed dimensions without
@@ -32,7 +30,6 @@ export interface StandaloneApp {
  */
 export const testStandaloneClickTracking = ({ app, load }: StandaloneApp) => {
   const host = `${app}.a2f0.net`;
-  const originalEnvironment = process.env.NODE_ENV;
   let startClickTracking: StartClickTracking | undefined;
   const start = () => {
     if (!startClickTracking)
@@ -40,75 +37,29 @@ export const testStandaloneClickTracking = ({ app, load }: StandaloneApp) => {
     return startClickTracking();
   };
 
-  beforeAll(() => GlobalRegistrator.register({ url: `https://${host}/` }));
-  afterAll(() => GlobalRegistrator.unregister());
-  let send: Mock<typeof fetch>;
-
-  let stop: (() => void) | undefined;
-
-  beforeEach(async () => {
-    Object.assign(process.env, { NODE_ENV: "production" });
-    window.location.href = `https://${host}/private?secret=value#private`;
-    send = spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(null, { status: 204 }),
-    );
-    document.body.innerHTML =
-      '<a href="/private-file?token=secret" aria-label="Download private file" title="private file title" id="private-file-id" name="private-file-name">Private file</a><button aria-label="Rename private folder" title="private folder title" id="private-folder-id" name="private-folder-name">Private title</button><input value="recovery words"><textarea>Secret note</textarea><select><option>Private folder</option></select><div contenteditable="true">Secret note</div><div data-ct-ignore><button>Hidden action</button></div>';
-    document.documentElement.removeAttribute("data-ct-disabled");
-    localStorage.clear();
-    for (const [name, value] of [
-      ["webdriver", false],
-      ["doNotTrack", "0"],
-      ["globalPrivacyControl", true],
-    ] as const) {
-      Object.defineProperty(navigator, name, { configurable: true, value });
-    }
-    startClickTracking ??= (await load()).startClickTracking;
-  });
-
-  afterEach(() => {
-    stop?.();
-    stop = undefined;
-    send.mockRestore();
-    if (originalEnvironment === undefined)
-      Reflect.deleteProperty(process.env, "NODE_ENV");
-    else Object.assign(process.env, { NODE_ENV: originalEnvironment });
+  const harness = setupClickTrackingHarness({
+    originUrl: `https://${host}/`,
+    pageUrl: `https://${host}/private?secret=value#private`,
+    onBeforeEach: async () => {
+      document.body.innerHTML = PRIVATE_CONTROLS_HTML;
+      startClickTracking ??= (await load()).startClickTracking;
+    },
   });
 
   function click(selector: string) {
     const target = document.querySelector(selector);
     if (!target) throw new Error(`Missing test control: ${selector}`);
-    // Test DOMs supply a composed path; only this isolated event is trusted.
-    const event = new MouseEvent("click", {
-      bubbles: true,
-      composed: true,
-      cancelable: true,
-    });
-    Object.defineProperty(event, "isTrusted", { value: true });
-    event.preventDefault();
-    target.dispatchEvent(event);
-  }
-
-  async function flush() {
-    window.dispatchEvent(new Event("pagehide"));
-    await Promise.resolve();
-  }
-
-  function batch() {
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(send.mock.calls[0]?.[0]).toBe("https://ct.a2f0.net/v1/clicks");
-    expect(send.mock.calls[0]?.[1]?.credentials).toBe("omit");
-    return JSON.parse(String(send.mock.calls[0]?.[1]?.body));
+    harness.click(target);
   }
 
   test("imports stay inert until explicit standalone initialization", async () => {
     click("button");
-    await flush();
-    expect(send).not.toHaveBeenCalled();
-    stop = start();
+    await harness.flush();
+    expect(harness.send).not.toHaveBeenCalled();
+    harness.stop = start();
     click("button");
-    await flush();
-    expect(batch().events).toHaveLength(1);
+    await harness.flush();
+    expect(harness.batch().events).toHaveLength(1);
   });
 
   test("only a production build on the exact standalone HTTPS origin starts", async () => {
@@ -129,16 +80,16 @@ export const testStandaloneClickTracking = ({ app, load }: StandaloneApp) => {
       expect(start()).toBeUndefined();
     }
     click("button");
-    await flush();
-    expect(send).not.toHaveBeenCalled();
+    await harness.flush();
+    expect(harness.send).not.toHaveBeenCalled();
   });
 
   test("GPC override captures real controls with fixed dimensions and no private content", async () => {
-    stop = start();
+    harness.stop = start();
     click("a");
     click("button");
-    await flush();
-    const sent = batch();
+    await harness.flush();
+    const sent = harness.batch();
     expect(sent).toMatchObject({ site: "a2f0-net", environment: "production" });
     expect(sent.events).toHaveLength(2);
     for (const [index, target] of ["a", "button"].entries()) {
@@ -162,28 +113,19 @@ export const testStandaloneClickTracking = ({ app, load }: StandaloneApp) => {
     );
   });
 
-  test.each(["webdriver", "doNotTrack", "extension", "local"])(
+  test.each([...OPT_OUT_SIGNALS])(
     "%s still prevents collection",
     async (signal) => {
-      if (signal === "webdriver" || signal === "doNotTrack") {
-        Object.defineProperty(navigator, signal, {
-          configurable: true,
-          value: signal === "webdriver" ? true : "1",
-        });
-      } else if (signal === "extension") {
-        document.documentElement.setAttribute("data-ct-disabled", "");
-      } else {
-        localStorage.setItem("ct:opt-out", "1");
-      }
-      stop = start();
+      applyOptOutSignal(signal);
+      harness.stop = start();
       click("button");
-      await flush();
-      expect(send).not.toHaveBeenCalled();
+      await harness.flush();
+      expect(harness.send).not.toHaveBeenCalled();
     },
   );
 
   test("editable fields, ignored descendants, and synthetic clicks are excluded", async () => {
-    stop = start();
+    harness.stop = start();
     for (const selector of [
       "input",
       "textarea",
@@ -193,24 +135,24 @@ export const testStandaloneClickTracking = ({ app, load }: StandaloneApp) => {
     ])
       click(selector);
     document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    await flush();
-    expect(send).not.toHaveBeenCalled();
+    await harness.flush();
+    expect(harness.send).not.toHaveBeenCalled();
     click("button");
-    await flush();
-    expect(batch().events).toHaveLength(1);
+    await harness.flush();
+    expect(harness.batch().events).toHaveLength(1);
   });
 
   test("cleanup drops pending clicks and remounting installs one listener", async () => {
-    stop = start();
+    harness.stop = start();
     click("button");
-    stop?.();
-    stop = start();
+    harness.stop?.();
+    harness.stop = start();
     click("button");
-    await flush();
-    expect(batch().events).toHaveLength(1);
-    stop?.();
+    await harness.flush();
+    expect(harness.batch().events).toHaveLength(1);
+    harness.stop?.();
     click("button");
-    await flush();
-    expect(send).toHaveBeenCalledTimes(1);
+    await harness.flush();
+    expect(harness.send).toHaveBeenCalledTimes(1);
   });
 };
