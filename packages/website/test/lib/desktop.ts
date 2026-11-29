@@ -250,6 +250,28 @@ export const dnbmAction = (label: string) =>
 export const playerAction = (label: string) =>
   playerWindow().$(`.window-toolbar button[aria-label='${label}']`);
 
+// Stubs the File System Access pickers so tests can assert they open inside a
+// user-activated press and then abort cleanly.
+export const stubDnbmFilePickers = async () => {
+  await browser.execute(() => {
+    const opened: [string, boolean][] = [];
+    const picker = (name: string) => async () => {
+      opened.push([name, navigator.userActivation.isActive]);
+      throw new DOMException("The user aborted a request.", "AbortError");
+    };
+    Object.assign(window, {
+      dnbmPickers: opened,
+      showOpenFilePicker: picker("open"),
+      showSaveFilePicker: picker("save"),
+    });
+  });
+  return () =>
+    browser.execute(
+      () =>
+        (window as unknown as { dnbmPickers: [string, boolean][] }).dnbmPickers,
+    );
+};
+
 // The app of the window foremost on the desktop.
 export const frontWindowApp = async () =>
   appTitle(

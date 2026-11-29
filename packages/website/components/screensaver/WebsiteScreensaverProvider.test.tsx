@@ -1,18 +1,9 @@
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  expect,
-  mock,
-  spyOn,
-  test,
-} from "bun:test";
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { type ScreensaverControls, useScreensaver } from "@tearleads/windowing";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
+import { registerHappyDom } from "../../test/lib/happyDom";
 import {
   SCREENSAVER_STORAGE_KEY,
   type ScreensaverPreference,
@@ -31,11 +22,7 @@ function Probe() {
   return <span>{preference.choice}</span>;
 }
 
-beforeAll(() => {
-  GlobalRegistrator.register();
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-});
-afterAll(() => GlobalRegistrator.unregister());
+registerHappyDom();
 
 beforeEach(() => {
   localStorage.clear();

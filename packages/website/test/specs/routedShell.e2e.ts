@@ -3,6 +3,7 @@ import {
   resumeTextFills,
   resumeWindow,
   skylineWindow,
+  stubDnbmFilePickers,
   taskbar,
   useDesktop,
   waitForResume,
@@ -174,24 +175,7 @@ describe("Website routed shell", () => {
 
     // The pickers open inside the press, with its user activation, as they do
     // from the desktop window's File menu.
-    await browser.execute(() => {
-      const opened: [string, boolean][] = [];
-      const picker = (name: string) => async () => {
-        opened.push([name, navigator.userActivation.isActive]);
-        throw new DOMException("The user aborted a request.", "AbortError");
-      };
-      Object.assign(window, {
-        dnbmPickers: opened,
-        showOpenFilePicker: picker("open"),
-        showSaveFilePicker: picker("save"),
-      });
-    });
-    const pickers = () =>
-      browser.execute(
-        () =>
-          (window as unknown as { dnbmPickers: [string, boolean][] })
-            .dnbmPickers,
-      );
+    const pickers = await stubDnbmFilePickers();
     await routedAction("Open…").click();
     await browser.waitUntil(async () => (await pickers()).length === 1, {
       timeoutMsg: "Open… did not open a picker",

@@ -17,6 +17,26 @@ import {
   waitForSkyline,
 } from "../lib/desktop";
 
+const PAPER_ARTWORK_FILTER = "invert(1) contrast(0.541) brightness(1.298)";
+
+const PAPER_PALETTES = {
+  sequencer: { background: "rgb(245, 245, 245)", color: "rgb(85, 85, 85)" },
+  player: { background: "rgb(245, 245, 245)", color: "rgb(85, 85, 85)" },
+  artwork: PAPER_ARTWORK_FILTER,
+  skylineColour: "true",
+  skylineBackdrop: "rgb(245, 245, 245)",
+  skylineScheme: "light",
+  skylineControls: {
+    background: "rgb(245, 245, 245)",
+    scheme: "light",
+    color: "rgb(85, 85, 85)",
+    pressed: "rgb(68, 68, 68)",
+  },
+};
+
+const themeSwitch = () =>
+  $(".desktop-taskbar-end .system-tray-app:last-child > button");
+
 describe("Website themes", () => {
   useDesktop();
 
@@ -27,8 +47,6 @@ describe("Website themes", () => {
     });
     await browser.refresh();
     await waitForResume();
-    const themeSwitch = () =>
-      $(".desktop-taskbar-end .system-tray-app:last-child > button");
     const themeState = () =>
       browser.execute(() => {
         const root = document.documentElement;
@@ -106,8 +124,6 @@ describe("Website themes", () => {
     const player = () => playerRegion().shadow$(".player");
     await expect(player()).toHaveAttribute("data-state", "playing");
 
-    const themeSwitch = () =>
-      $(".desktop-taskbar-end .system-tray-app:last-child > button");
     const palettes = () =>
       browser.execute(() => {
         const frameStyle = (selector: string) => {
@@ -151,20 +167,7 @@ describe("Website themes", () => {
       async () => (await resumeTextFills()).includes("#555555"),
       { timeoutMsg: "Paper did not give the resume its light page" },
     );
-    expect(await palettes()).toEqual({
-      sequencer: { background: "rgb(245, 245, 245)", color: "rgb(85, 85, 85)" },
-      player: { background: "rgb(245, 245, 245)", color: "rgb(85, 85, 85)" },
-      artwork: "invert(1) contrast(0.541) brightness(1.298)",
-      skylineColour: "true",
-      skylineBackdrop: "rgb(245, 245, 245)",
-      skylineScheme: "light",
-      skylineControls: {
-        background: "rgb(245, 245, 245)",
-        scheme: "light",
-        color: "rgb(85, 85, 85)",
-        pressed: "rgb(68, 68, 68)",
-      },
-    });
+    expect(await palettes()).toEqual(PAPER_PALETTES);
     expect(await backgroundOf("section.window:has(.resume-window)")).toBe(
       "rgb(231, 231, 231)",
     );
@@ -217,20 +220,7 @@ describe("Website themes", () => {
     await openDnbmApps();
     await openAsciiArt();
     await waitForSkyline();
-    expect(await palettes()).toEqual({
-      sequencer: { background: "rgb(245, 245, 245)", color: "rgb(85, 85, 85)" },
-      player: { background: "rgb(245, 245, 245)", color: "rgb(85, 85, 85)" },
-      artwork: "invert(1) contrast(0.541) brightness(1.298)",
-      skylineColour: "true",
-      skylineBackdrop: "rgb(245, 245, 245)",
-      skylineScheme: "light",
-      skylineControls: {
-        background: "rgb(245, 245, 245)",
-        scheme: "light",
-        color: "rgb(85, 85, 85)",
-        pressed: "rgb(68, 68, 68)",
-      },
-    });
+    expect(await palettes()).toEqual(PAPER_PALETTES);
     expect(await resumeTextFills()).toContain("#555555");
   });
 
@@ -253,7 +243,7 @@ describe("Website themes", () => {
         const art = document.querySelector(".ascii-art-window");
         return art && getComputedStyle(art).filter;
       }),
-    ).toBe("invert(1) contrast(0.541) brightness(1.298)");
+    ).toBe(PAPER_ARTWORK_FILTER);
     // A directly opened route and a reload both keep Paper for the app's
     // contents, not only the tray and toolbar.
     await browser.url("/app/resume");

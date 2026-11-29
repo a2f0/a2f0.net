@@ -12,6 +12,7 @@ import {
   playerRegion,
   playerWindow,
   pressInApp,
+  stubDnbmFilePickers,
   taskbar,
   titleOf,
   useDesktop,
@@ -417,24 +418,7 @@ describe("Website dnbm windows", () => {
     await taskbar("dnbm").click();
     // Record whether each picker opens with the press's user activation, as
     // browsers require, and cancel it.
-    await browser.execute(() => {
-      const opened: [string, boolean][] = [];
-      const picker = (name: string) => async () => {
-        opened.push([name, navigator.userActivation.isActive]);
-        throw new DOMException("The user aborted a request.", "AbortError");
-      };
-      Object.assign(window, {
-        dnbmPickers: opened,
-        showOpenFilePicker: picker("open"),
-        showSaveFilePicker: picker("save"),
-      });
-    });
-    const pickers = () =>
-      browser.execute(
-        () =>
-          (window as unknown as { dnbmPickers: [string, boolean][] })
-            .dnbmPickers,
-      );
+    const pickers = await stubDnbmFilePickers();
     await expect(dnbmAction("Play")).toBeEnabled();
 
     await dnbmWindow().$("button=File").click();

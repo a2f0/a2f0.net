@@ -1,14 +1,11 @@
 import {
-  afterAll,
   afterEach,
-  beforeAll,
   beforeEach,
   expect,
   type Mock,
   spyOn,
   test,
 } from "bun:test";
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import {
   useWindowActions,
   useWindowStateData,
@@ -17,6 +14,7 @@ import {
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
+import { findButton, registerHappyDom } from "../test/lib/happyDom";
 import { MiniAppWindow } from "./MiniAppWindow";
 
 const ignore = () => undefined;
@@ -67,16 +65,6 @@ let root: Root;
 let container: HTMLElement;
 let consoleError: Mock<typeof console.error>;
 
-const button = (name: string, scope: ParentNode = document) => {
-  const match = [...scope.querySelectorAll("button")].find(
-    (candidate) =>
-      candidate.textContent?.trim() === name ||
-      candidate.getAttribute("aria-label") === name,
-  );
-  if (!match) throw new Error(`No button named ${name}`);
-  return match;
-};
-
 const click = (target: HTMLElement) => act(() => target.click());
 
 const windowTitled = (title: string) =>
@@ -85,18 +73,7 @@ const windowTitled = (title: string) =>
       section.querySelector(".window-titlebar-title")?.textContent === title,
   );
 
-beforeAll(() => {
-  GlobalRegistrator.register();
-  // happy-dom has no ResizeObserver; the window layer observes its surface.
-  globalThis.ResizeObserver ??= class {
-    disconnect = ignore;
-    observe = ignore;
-    unobserve = ignore;
-  };
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-});
-
-afterAll(() => GlobalRegistrator.unregister());
+registerHappyDom();
 
 beforeEach(async () => {
   resumeFails = true;
@@ -121,8 +98,8 @@ afterEach(async () => {
 });
 
 test("a mini-app that throws fails inside its own window", async () => {
-  await click(button("Open resume"));
-  await click(button("Open artwork"));
+  await click(findButton("Open resume"));
+  await click(findButton("Open artwork"));
 
   const resume = windowTitled("Resume");
   expect(resume?.closest("[data-ct-app]")?.getAttribute("data-ct-app")).toBe(
@@ -136,24 +113,24 @@ test("a mini-app that throws fails inside its own window", async () => {
   const artwork = windowTitled("a2f0.net");
   if (!artwork) throw new Error("The artwork window did not open");
   expect(
-    button("Close window", artwork)
+    findButton("Close window", artwork)
       .closest("[data-ct-app]")
       ?.getAttribute("data-ct-app"),
   ).toBe("ascii-art");
-  await click(button("clicked 0", artwork));
-  expect(button("clicked 1", artwork)).toBeTruthy();
+  await click(findButton("clicked 0", artwork));
+  expect(findButton("clicked 1", artwork)).toBeTruthy();
 });
 
 test("reopening a failed mini-app gives it a fresh boundary", async () => {
-  await click(button("Open resume"));
+  await click(findButton("Open resume"));
   const failed = windowTitled("Resume");
   if (!failed) throw new Error("The resume window did not open");
 
-  await click(button("Close window", failed));
+  await click(findButton("Close window", failed));
   expect(windowTitled("Resume")).toBeUndefined();
 
   resumeFails = false;
-  await click(button("Open resume"));
+  await click(findButton("Open resume"));
 
   const reopened = windowTitled("Resume");
   expect(reopened?.querySelector("[role='alert']")).toBeNull();

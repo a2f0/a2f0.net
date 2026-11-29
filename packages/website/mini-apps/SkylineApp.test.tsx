@@ -1,18 +1,10 @@
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  expect,
-  mock,
-  test,
-} from "bun:test";
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 import { ThemeProvider, ThemeSwitch } from "@tearleads/windowing";
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { WEBSITE_THEMES } from "../components/themes";
+import { clearThemeStorage, registerHappyDom } from "../test/lib/happyDom";
 
 // A stand-in for one mounted skyline viewer.
 interface FakeViewer {
@@ -42,17 +34,8 @@ mock.module("@a2f0/skyline", () => ({
 
 const { SkylineApp } = await import("./skyline/SkylineApp");
 
-beforeAll(() => {
-  GlobalRegistrator.register();
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-});
-
-afterAll(() => GlobalRegistrator.unregister());
-afterEach(() => {
-  localStorage.removeItem("skyline-test.theme");
-  document.documentElement.removeAttribute("data-theme");
-  document.documentElement.removeAttribute("data-theme-scheme");
-});
+registerHappyDom();
+afterEach(() => clearThemeStorage("skyline-test.theme"));
 
 beforeEach(() => {
   viewers = [];
