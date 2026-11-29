@@ -36,10 +36,11 @@ case "$tier" in
     ;;
 esac
 
-# curl retries timeouts, 408, 429 and 5xx answers, and dumps every attempt's
-# headers; only the last response counts.
+# curl retries refused connections, timeouts, 408, 429 and 5xx answers, and
+# dumps every attempt's headers; only the last response counts.
 curl_args=(--silent --show-error --connect-timeout 10 --max-time 30
-  --retry 5 --retry-delay 3 --dump-header - --output /dev/null)
+  --retry 5 --retry-delay 3 --retry-connrefused
+  --dump-header - --output /dev/null)
 
 failures=0
 for url in "${urls[@]}"; do

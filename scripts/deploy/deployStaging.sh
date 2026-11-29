@@ -20,9 +20,7 @@ REPO_ROOT="$(CDPATH='' cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd
 
 parse_dry_run 'Usage: scripts/deploy/deployStaging.sh [--dry-run]' "$@"
 
-require_clean_checkout
-load_cloudflare_deploy_env
-
+# The resume's script checks the worktree and credentials before building.
 deploy_step resume "$REPO_ROOT/packages/resume/scripts/deploy/deploy.sh" staging ${dry_run:+"$dry_run"}
 
 if [[ -n "$dry_run" ]]; then
