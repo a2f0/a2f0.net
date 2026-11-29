@@ -17,7 +17,7 @@ export const OPT_OUT_SIGNALS = [
   "local",
 ] as const;
 
-type OptOutSignal = (typeof OPT_OUT_SIGNALS)[number];
+export type OptOutSignal = (typeof OPT_OUT_SIGNALS)[number];
 
 /** Activates one opt-out signal in the Happy DOM test environment. */
 export function applyOptOutSignal(signal: OptOutSignal) {
@@ -68,16 +68,18 @@ export function setupClickTrackingHarness({
     get send() {
       return getSend();
     },
-    click(target: Element) {
+    click(target: Element, options?: { preventDefault?: boolean }) {
       // Happy DOM supplies a real composed path. Only this isolated test event
       // is marked trusted; the production SDK still rejects synthetic clicks.
-      const event = new MouseEvent("click", {
-        bubbles: true,
-        composed: true,
-        cancelable: true,
-      });
+      const cancelable = options?.preventDefault === true;
+      const event = new MouseEvent(
+        "click",
+        cancelable
+          ? { bubbles: true, composed: true, cancelable: true }
+          : { bubbles: true, composed: true },
+      );
       Object.defineProperty(event, "isTrusted", { value: true });
-      event.preventDefault();
+      if (cancelable) event.preventDefault();
       target.dispatchEvent(event);
     },
     async flush() {

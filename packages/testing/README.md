@@ -13,10 +13,12 @@ rejects an import from shipped code.
   spec can assert that clicks send nothing.
 - `printResumeProbe`: stubs `#resumePrintFrame` printing and checks the printed
   light-theme PDF in WebdriverIO specs.
-- `searchMetadata`: checks the canonical URL, link previews, theme color, error
-  page, and robots.txt that apps' metadata specs cover.
+- `searchMetadata`: checks the canonical URL, link previews, error page, and
+  robots.txt that every app's metadata spec covers.
 - `standaloneClickTracking`: registers the Bun unit suite for a standalone
   app's click tracking: the demo, Drive, and the resume run it.
+- `themeColor`: waits for the single `meta[name="theme-color"]` tag to match
+  the active theme color in WebdriverIO specs.
 
 Each app's suite runs these; `bun run --cwd packages/testing compile`
 typechecks them.

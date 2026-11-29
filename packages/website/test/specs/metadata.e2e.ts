@@ -3,11 +3,11 @@ import {
   expectHydratedErrorPage,
   expectIndexedAt,
   expectLinkPreviews,
-  expectThemeColor,
   fetchPath,
   fetchRobotsTxt,
   itServesLinkPreviewImage,
 } from "@a2f0/testing/searchMetadata";
+import { expectThemeColor } from "@a2f0/testing/themeColor";
 import { $, browser, expect } from "@wdio/globals";
 import { waitForRootAttribute } from "../lib/desktop";
 

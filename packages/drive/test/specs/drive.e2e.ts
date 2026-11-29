@@ -1,4 +1,4 @@
-import { expectThemeColor } from "@a2f0/testing/searchMetadata";
+import { expectThemeColor } from "@a2f0/testing/themeColor";
 import { $, browser, expect } from "@wdio/globals";
 
 describe("Drive with the published Tearleads SDK", () => {

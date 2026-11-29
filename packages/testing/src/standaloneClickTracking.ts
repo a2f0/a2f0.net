@@ -49,7 +49,7 @@ export const testStandaloneClickTracking = ({ app, load }: StandaloneApp) => {
   function click(selector: string) {
     const target = document.querySelector(selector);
     if (!target) throw new Error(`Missing test control: ${selector}`);
-    harness.click(target);
+    harness.click(target, { preventDefault: true });
   }
 
   test("imports stay inert until explicit standalone initialization", async () => {

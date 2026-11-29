@@ -1,4 +1,7 @@
-import { interceptClickTracking } from "@a2f0/testing/clickTrackingProbe";
+import {
+  interceptClickTracking,
+  targetsLocalPreview,
+} from "@a2f0/testing/clickTrackingProbe";
 import { $, $$, browser, expect } from "@wdio/globals";
 import { openFromStartMenu } from "../lib/desktop";
 
@@ -90,7 +93,8 @@ describe("click tracking boundaries", () => {
     }
   });
 
-  it("keeps the local production preview inactive even without the WebDriver signal", async () => {
+  it("keeps the local production preview inactive even without the WebDriver signal", async function () {
+    if (!targetsLocalPreview()) this.skip();
     await browser.setViewport({ width: 700, height: 900 });
     const tracking = await interceptClickTracking();
     try {
