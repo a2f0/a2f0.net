@@ -1,4 +1,4 @@
-import styled, { css } from "styled-components";
+import styled from "styled-components";
 
 interface IProps {
   $isActive: boolean;
@@ -13,16 +13,7 @@ const CheckMark = styled.span.attrs({ "aria-hidden": true })<IProps>`
   width: 4px;
   border-bottom: 2px solid gray;
   border-right: 2px solid gray;
-  ${({ $isActive }) =>
-    $isActive &&
-    css`
-      visibility: visible;
-    `}
-  ${({ $isActive }) =>
-    !$isActive &&
-    css`
-      visibility: hidden;
-    `}
+  visibility: ${({ $isActive }) => ($isActive ? "visible" : "hidden")};
 `;
 
 export default CheckMark;

@@ -9,8 +9,8 @@ import {
   selectBackgroundColor,
   selectForegroundColor,
   selectHighlightColor,
+  selectScale,
 } from "../../lib/resumeConfigSlice";
-import { selectScale } from "../../lib/resumeConfigSlice";
 import { useDropdownMenu } from "./DropdownMenuContext";
 import MenuAction from "./MenuAction";
 import MenuDivider from "./MenuDivider";

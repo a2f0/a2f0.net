@@ -1,14 +1,15 @@
-import styled from "styled-components";
-
-import packageJson from "../../package.json";
 import resume from "@a2f0/shared/resume.json";
+import styled from "styled-components";
 import { useAppSelector } from "../../lib/hooks";
 import { selectScale } from "../../lib/resumeConfigSlice";
-import FlexColumn from "./FlexColumn";
-import FlexContainerCenterAlign from "./FlexContainerCenterAlign";
-import FlexContainerColumnPageWidth from "./FlexContainerColumnPageWidth";
-import FlexContainerLeftAlign from "./FlexContainerLeftAlign";
-import FlexContainerRightAlign from "./FlexContainerRightAlign";
+import packageJson from "../../package.json";
+import {
+  FlexColumn,
+  FlexContainerCenterAlign,
+  FlexContainerColumnPageWidth,
+  FlexContainerLeftAlign,
+  FlexContainerRightAlign,
+} from "./FlexLayout";
 
 const VersionContainer = styled.div`
   display: flex;

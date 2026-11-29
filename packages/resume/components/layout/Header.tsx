@@ -8,11 +8,13 @@ import DropdownMenu from "../menu/DropdownMenu";
 import FileMenu from "../menu/FileMenu";
 import MenuParent from "../menu/MenuParent";
 import ViewMenu from "../menu/ViewMenu";
-import FlexColumn from "./FlexColumn";
-import FlexContainerCenterAlign from "./FlexContainerCenterAlign";
-import FlexContainerColumnPageWidth from "./FlexContainerColumnPageWidth";
-import FlexContainerLeftAlign from "./FlexContainerLeftAlign";
-import FlexContainerRightAlign from "./FlexContainerRightAlign";
+import {
+  FlexColumn,
+  FlexContainerCenterAlign,
+  FlexContainerColumnPageWidth,
+  FlexContainerLeftAlign,
+  FlexContainerRightAlign,
+} from "./FlexLayout";
 
 interface IProps {
   scale: number;
