@@ -3,7 +3,8 @@
 # not a redirect or an error. Production pages must stay indexable, and
 # staging must keep every response out of search with
 # X-Robots-Tag: noindex, nofollow (docs/deployment.md#search-indexing).
-# Read-only: it needs no credentials.
+# It reads only headers: the guard checks each page's robots meta tag before
+# publishing. Read-only: it needs no credentials.
 #
 # Usage: scripts/deploy/verifyDeployment.sh [prod|staging]   (prod by default)
 

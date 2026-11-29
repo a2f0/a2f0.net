@@ -14,8 +14,8 @@ is served using Cloudflare's
 | `main` | `bun run deploy:demo` | `demo` | `demo.a2f0.net` |
 | `main` | `bun run deploy:drive` | `drive` | `drive.a2f0.net` |
 
-`bun run deploy:prod` deploys the four `main` rows in that order, as CI does,
-and `bun run deploy:staging` deploys the staging resume. Each then smoke-tests
+`bun run deploy:prod` deploys all four `main` rows in that order and
+`bun run deploy:staging` deploys the staging resume. Each then smoke-tests
 its hosts; `bun run deploy:verify` and `deploy:verify:staging` run that check
 alone. See [deployment scripts](#deployment-scripts).
 
@@ -74,15 +74,16 @@ guard without mutation.
 
 ## Deployment scripts
 
-As in `tearleads` and `balebase`, each deployable app's entrypoint is its
-package's `scripts/deploy/deploy.sh`, and the tier entrypoints are in
+As in [tearleads](https://github.com/a2f0/tearleads) and
+[balebase](https://github.com/a2f0/balebase), each deployable app's entrypoint
+is its package's `scripts/deploy/deploy.sh`, and the tier entrypoints are in
 `scripts/deploy/`. The package scripts above call them. Each accepts
 `--dry-run`, which builds and previews without publishing; the `preview:*`
 scripts pass it.
 
 | Script | Purpose |
 | --- | --- |
-| `scripts/deploy/deployProduction.sh` | Deploy the resume, website, demo, and Drive, then verify them |
+| `scripts/deploy/deployProduction.sh` | Build and preview the resume, website, demo, and Drive, then publish and verify them |
 | `scripts/deploy/deployStaging.sh` | Deploy the staging resume, then verify it |
 | `scripts/deploy/verifyDeployment.sh [prod\|staging]` | Smoke-test a tier's hosts; `prod` by default |
 | `packages/resume/scripts/deploy/deploy.sh <staging\|prod>` | Deploy one resume tier |
@@ -92,10 +93,13 @@ scripts pass it.
 
 An app's script stops unless the worktree is clean and the credentials load,
 builds the app without them, then runs the guard with them; the guard builds
-the demo itself. A tier script checks the worktree and credentials before the
-first build, runs each app's script in CI's order, times each step, and stops
-at the first failure, naming its step. It runs `verifyDeployment.sh` without
-credentials, which it doesn't need: each host's root page must answer 200,
+the demo itself. The production script builds every workspace at once with
+Turbo, as CI does, then previews all four targets through the guard, and
+publishes only after every build and preview has succeeded, so a failure there
+leaves production as it was. The staging script runs the resume's script.
+Both check the worktree and credentials before building, time each step, and
+stop at the first failure, naming its step. They run `verifyDeployment.sh`
+without credentials, which it doesn't need: each host's root page must answer 200,
 production's without `noindex`, and staging's with an `X-Robots-Tag` naming
 both `noindex` and `nofollow`. Their shared shell functions
 are in `scripts/deploy/common.sh`, and `scripts/deploy/deployScripts.test.ts`

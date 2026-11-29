@@ -44,9 +44,11 @@ const PROD_HOSTS = [
 const STUBS = {
   bun: `#!/bin/sh
 if [ "$1" = -e ]; then exec "$REAL_BUN" "$@"; fi
-printf '%s\\n' "\${PWD#"$FIXTURE"/}|$*|\${CLOUDFLARE_API_TOKEN-unset}|\${CLOUDFLARE_ACCOUNT_ID-unset}|\${RESUME_DEPLOY_TIER-unset}" |
-  sed "s|$FIXTURE/||g" >> "$CALLS"
-case "$*" in *"deploy.ts \${FAIL_TARGET-none}"*) exit 1 ;; esac
+directory=\${PWD#"$FIXTURE"}
+directory=\${directory#/}
+arguments=$(printf '%s' "$*" | sed "s|$FIXTURE/||g")
+printf '%s\\n' "\${directory:-.}|$arguments|\${CLOUDFLARE_API_TOKEN-unset}|\${CLOUDFLARE_ACCOUNT_ID-unset}|\${RESUME_DEPLOY_TIER-unset}" >> "$CALLS"
+[ "$arguments" != "\${FAIL_ON-}" ] || exit 1
 `,
   git: `#!/bin/sh
 [ -z "\${GIT_BROKEN-}" ] || { echo 'fatal: not a git repository' >&2; exit 128; }
@@ -284,24 +286,26 @@ test("entrypoints accept only their documented arguments", async () => {
   expect(help.calls).toEqual([]);
 });
 
-test("the production deployment runs every app in CI's order, then verifies", async () => {
-  const responses = Object.fromEntries(PROD_HOSTS.map((host) => [host, OK]));
-  const apps = (dryRun: boolean) => [
-    build("resume", "production"),
-    guard("resume", "resume-prod", dryRun),
-    build("website"),
-    guard("website", "website", dryRun),
-    guard("demo", "demo", dryRun),
-    build("drive"),
-    guard("drive", "drive", dryRun),
-  ];
+// The production script builds every workspace from the root, as CI does,
+// then previews every target before publishing any.
+const PROD_TARGETS = ["resume-prod", "website", "demo", "drive"];
+const ROOT_BUILD = ".|run build|unset|unset|production";
+const rootGuard = (target: string, dryRun = false) =>
+  `.|scripts/deploy/deploy.ts ${target}${dryRun ? " --dry-run" : ""}|file-token|file-account|unset`;
+const PROD_PREVIEWS = [
+  ROOT_BUILD,
+  ...PROD_TARGETS.map((target) => rootGuard(target, true)),
+];
 
+test("the production deployment builds and previews everything before publishing, then verifies", async () => {
+  const responses = Object.fromEntries(PROD_HOSTS.map((host) => [host, OK]));
   const deploy = await (await fixture({ responses }))(
     "scripts/deploy/deployProduction.sh",
   );
   expect(deploy.calls).toEqual([
-    ...apps(false),
-    // Verification runs without the credentials the apps' guards received.
+    ...PROD_PREVIEWS,
+    ...PROD_TARGETS.map((target) => rootGuard(target)),
+    // Verification runs without the credentials the guard received.
     ...PROD_HOSTS.map((host) => `curl|https://${host}/|unset`),
   ]);
   expect(deploy.stdout).toContain("Production deployment finished.");
@@ -311,28 +315,39 @@ test("the production deployment runs every app in CI's order, then verifies", as
     "scripts/deploy/deployProduction.sh",
     ["--dry-run"],
   );
-  expect(preview.calls).toEqual(apps(true));
+  expect(preview.calls).toEqual(PROD_PREVIEWS);
   expect(preview.stdout).toContain(
     "Production preview finished; nothing was published.",
   );
   expect(preview.status).toBe(0);
 });
 
-test("a failed app stops the production deployment and names its step", async () => {
-  const run = await fixture();
-  const result = await run("scripts/deploy/deployProduction.sh", [], {
-    FAIL_TARGET: "website",
-  });
-  expect(result.calls).toEqual([
-    build("resume", "production"),
-    guard("resume", "resume-prod"),
-    build("website"),
-    guard("website", "website"),
-  ]);
-  expect(result.stderr).toContain(
-    "Deployment stopped in [website] (exit 1); later steps did not run.",
-  );
-  expect(result.status).toBe(1);
+test("a failed step stops the production deployment and names itself", async () => {
+  const cases = [
+    // A failed build or preview publishes nothing.
+    { failOn: "run build", step: "build", calls: [ROOT_BUILD] },
+    {
+      failOn: "scripts/deploy/deploy.ts drive --dry-run",
+      step: "preview drive",
+      calls: PROD_PREVIEWS,
+    },
+    {
+      failOn: "scripts/deploy/deploy.ts website",
+      step: "publish website",
+      calls: [...PROD_PREVIEWS, rootGuard("resume-prod"), rootGuard("website")],
+    },
+  ];
+  for (const { failOn, step, calls } of cases) {
+    const run = await fixture();
+    const result = await run("scripts/deploy/deployProduction.sh", [], {
+      FAIL_ON: failOn,
+    });
+    expect(result.calls).toEqual(calls);
+    expect(result.stderr).toContain(
+      `Deployment stopped in [${step}] (exit 1); later steps did not run.`,
+    );
+    expect(result.status).toBe(1);
+  }
 });
 
 test("the staging deployment publishes the staging resume, then verifies it", async () => {

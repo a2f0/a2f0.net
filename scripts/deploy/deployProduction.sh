@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Deploy every production app from this checkout, as CI does for main, then
-# smoke-test the hosts.
+# Deploy every production app from this checkout, then smoke-test the hosts.
 #
 # Runs in order:
-#   1. resume  → resume-prod Worker     (resume.a2f0.net)
-#   2. website → resume-redirect Worker (a2f0.net)
-#   3. demo    → demo Worker            (demo.a2f0.net)
-#   4. drive   → drive Worker           (drive.a2f0.net)
-#   5. verify  → scripts/deploy/verifyDeployment.sh prod
+#   1. build    → every workspace at once with Turbo, as CI does
+#   2. preview  → each target through the guard, publishing nothing
+#   3. publish  → resume-prod (resume.a2f0.net), resume-redirect (a2f0.net),
+#                 demo (demo.a2f0.net), and drive (drive.a2f0.net)
+#   4. verify   → scripts/deploy/verifyDeployment.sh prod
 #
-# Each app step is that package's scripts/deploy/deploy.sh: it builds the app,
-# then publishes through the guard in scripts/deploy/deploy.ts, which previews
-# the exact assets and checks the live Worker first. --dry-run builds and
-# previews every app without publishing or verifying. Terraform owns the
-# custom domains and runs separately (terraform/apply.sh).
+# Nothing publishes until every app has built and previewed, so a failure in
+# those steps leaves production as it was. Each publish runs the guard in
+# scripts/deploy/deploy.ts, which repeats its preview and checks the live
+# Worker first. --dry-run stops after the previews. Terraform owns the custom
+# domains and runs separately (terraform/apply.sh). To deploy one app, use its
+# packages/<app>/scripts/deploy/deploy.sh.
 #
 # Usage: scripts/deploy/deployProduction.sh [--dry-run]
 
@@ -26,19 +26,27 @@ REPO_ROOT="$(CDPATH='' cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd
 
 parse_dry_run 'Usage: scripts/deploy/deployProduction.sh [--dry-run]' "$@"
 
-# Check the checkout and credentials once, before the first build.
+# The guard targets, in CI's publishing order.
+targets=(resume-prod website demo drive)
+
 require_clean_checkout
 load_cloudflare_deploy_env
+cd "$REPO_ROOT"
 
-deploy_step resume "$REPO_ROOT/packages/resume/scripts/deploy/deploy.sh" prod ${dry_run:+"$dry_run"}
-deploy_step website "$REPO_ROOT/packages/website/scripts/deploy/deploy.sh" ${dry_run:+"$dry_run"}
-deploy_step demo "$REPO_ROOT/packages/demo/scripts/deploy/deploy.sh" ${dry_run:+"$dry_run"}
-deploy_step drive "$REPO_ROOT/packages/drive/scripts/deploy/deploy.sh" ${dry_run:+"$dry_run"}
+deploy_step build without_cloudflare_credentials \
+  RESUME_DEPLOY_TIER=production bun run build
+for target in "${targets[@]}"; do
+  deploy_step "preview $target" run_deploy_guard "$target" --dry-run
+done
 
 if [[ -n "$dry_run" ]]; then
   echo "Production preview finished; nothing was published."
-else
-  deploy_step verify without_cloudflare_credentials \
-    "$REPO_ROOT/scripts/deploy/verifyDeployment.sh" prod
-  echo "Production deployment finished."
+  exit 0
 fi
+
+for target in "${targets[@]}"; do
+  deploy_step "publish $target" run_deploy_guard "$target"
+done
+deploy_step verify without_cloudflare_credentials \
+  "$REPO_ROOT/scripts/deploy/verifyDeployment.sh" prod
+echo "Production deployment finished."
