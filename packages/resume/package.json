@@ -20,10 +20,10 @@
     "start": "wrangler dev --env staging --port 4000 --local",
     "compile": "tsc",
     "unit": "vitest run && bun test ./lib",
-    "deploy:staging": "RESUME_DEPLOY_TIER=staging bun run build && bun ../../scripts/deploy/deploy.ts resume-staging",
-    "deploy:prod": "RESUME_DEPLOY_TIER=production bun run build && bun ../../scripts/deploy/deploy.ts resume-prod",
-    "preview:staging": "RESUME_DEPLOY_TIER=staging bun run build && bun ../../scripts/deploy/deploy.ts resume-staging --dry-run",
-    "preview:prod": "RESUME_DEPLOY_TIER=production bun run build && bun ../../scripts/deploy/deploy.ts resume-prod --dry-run"
+    "deploy:staging": "bash scripts/deploy/deploy.sh staging",
+    "deploy:prod": "bash scripts/deploy/deploy.sh prod",
+    "preview:staging": "bash scripts/deploy/deploy.sh staging --dry-run",
+    "preview:prod": "bash scripts/deploy/deploy.sh prod --dry-run"
   },
   "dependencies": {
     "@a2f0/ct-client": "0.1.6",

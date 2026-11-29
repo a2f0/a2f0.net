@@ -9,10 +9,15 @@ is served using Cloudflare's
 | Branch | Command | Worker | Domain |
 | --- | --- | --- | --- |
 | `staging` | `bun run deploy:staging` | `resume-staging` | `staging.a2f0.net` |
-| `main` | `bun run deploy:prod` | `resume-prod` | `resume.a2f0.net` |
+| `main` | `bun run deploy:resume` | `resume-prod` | `resume.a2f0.net` |
 | `main` | `bun run deploy:website` | `resume-redirect` | `a2f0.net` |
 | `main` | `bun run deploy:demo` | `demo` | `demo.a2f0.net` |
-| `main` | `bun run --cwd packages/drive deploy` | `drive` | `drive.a2f0.net` |
+| `main` | `bun run deploy:drive` | `drive` | `drive.a2f0.net` |
+
+`bun run deploy:prod` deploys the four `main` rows in that order, as CI does,
+and `bun run deploy:staging` deploys the staging resume. Each then smoke-tests
+its hosts; `bun run deploy:verify` and `deploy:verify:staging` run that check
+alone. See [deployment scripts](#deployment-scripts).
 
 The website uses the published, pinned `@tearleads/windowing` package and
 deploys alongside the resume and demo after production validation succeeds.
@@ -26,9 +31,13 @@ Terraform also attaches `nc.a2f0.net` to the `nc` Worker, which
 [a2f0/nc](https://github.com/a2f0/nc) builds and deploys with
 `bun run web:deploy`; this repository's CI doesn't deploy it.
 
-Set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in your environment for
-local deployments. GitHub Actions uses repository secrets with the same names
-and deploys only after validation succeeds on pushes to those two branches.
+Local deployments read the scoped deploy token and account ID,
+`cloudflare_deploy_api_token` and `cloudflare_account_id`, from
+`.secrets/prod/main.tfvars.json` (see [Setup](#setup)). To use other
+credentials, set both `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`;
+setting only one stops the deployment. GitHub Actions uses repository secrets
+with those names, which Terraform copies from the same two values, and deploys
+only after validation succeeds on pushes to those two branches.
 Pull requests and manual workflow runs validate without deploying. Add
 `-f preview=true` to `gh workflow run main.yml --ref <branch>` to run all five
 complete guarded previews with CI credentials after validation. Use the exact
@@ -46,8 +55,8 @@ and read access to the existing Worker settings, deployments, domains,
 subdomain settings and schedules. The guard
 fails closed when its reads are denied. It populates the Actions
 `CLOUDFLARE_API_TOKEN` secret. CI exposes it only to the guard and Wrangler,
-after installation and the build finish; the demo's local build runs with
-Cloudflare credentials removed.
+after installation and the build finish. The deployment scripts build every
+app with Cloudflare credentials removed too.
 The Terraform provider uses `cloudflare_api_token`, which also needs Workers
 custom-domain access, Zone Read, DNS Edit, and Zone Settings Edit for `a2f0.net`.
 It lacks Zone → Single Redirect → Edit (Dynamic URL Redirects Write), so the
@@ -59,8 +68,37 @@ see [Setup](#setup).
 Public `workers.dev` and preview URLs are disabled. Each Worker is served
 through its existing Terraform-owned custom domain. Select the explicit target
 with the scripts above; do not pass alternate names or environments to Wrangler.
-Use `preview:staging`, `preview:prod`, `preview:website`, or `preview:demo`
-for the same guard without mutation.
+Use the matching `preview:prod`, `preview:staging`, `preview:resume`,
+`preview:website`, `preview:demo`, or `preview:drive` script for the same
+guard without mutation.
+
+## Deployment scripts
+
+As in `tearleads` and `balebase`, each deployable app's entrypoint is its
+package's `scripts/deploy/deploy.sh`, and the tier entrypoints are in
+`scripts/deploy/`. The package scripts above call them. Each accepts
+`--dry-run`, which builds and previews without publishing; the `preview:*`
+scripts pass it.
+
+| Script | Purpose |
+| --- | --- |
+| `scripts/deploy/deployProduction.sh` | Deploy the resume, website, demo, and Drive, then verify them |
+| `scripts/deploy/deployStaging.sh` | Deploy the staging resume, then verify it |
+| `scripts/deploy/verifyDeployment.sh [prod\|staging]` | Smoke-test a tier's hosts; `prod` by default |
+| `packages/resume/scripts/deploy/deploy.sh <staging\|prod>` | Deploy one resume tier |
+| `packages/website/scripts/deploy/deploy.sh` | Deploy the website |
+| `packages/demo/scripts/deploy/deploy.sh` | Deploy the demo |
+| `packages/drive/scripts/deploy/deploy.sh` | Deploy Drive |
+
+An app's script stops unless the worktree is clean and the credentials load,
+builds the app without them, then runs the guard with them; the guard builds
+the demo itself. A tier script checks the worktree and credentials once, runs
+each app's script in CI's order, times each step, and stops at the first
+failure, naming its step. `verifyDeployment.sh` needs no credentials: each
+host's root page must answer 200, production's without `noindex`, and
+staging's with `X-Robots-Tag: noindex, nofollow`. Their shared shell functions
+are in `scripts/deploy/common.sh`, and `scripts/deploy/deployScripts.test.ts`
+runs them against stub `bun`, `git`, and `curl` commands.
 
 ## Search indexing
 

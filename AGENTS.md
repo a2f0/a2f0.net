@@ -133,7 +133,7 @@ Verify merge ancestry and branch identities before deleting shipped branches.
 
 After merging to `main`, wait for the `CI` deployment for that merge commit
 and smoke-test `resume.a2f0.net`, `a2f0.net`, `demo.a2f0.net`, and
-`drive.a2f0.net`. If using an
+`drive.a2f0.net` with `bun run deploy:verify`. If using an
 isolated worktree, clean up that worktree without modifying the user's checkout.
 Report the independent reviewer, fallback, verdict, repairs, merge, and deploy.
 
