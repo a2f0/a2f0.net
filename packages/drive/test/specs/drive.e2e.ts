@@ -1,5 +1,10 @@
 import { expectThemeColor } from "@a2f0/testing/themeColor";
 import { $, browser, expect } from "@wdio/globals";
+import {
+  captureAnchorDownload,
+  expectNoProductionApiRequests,
+  uploadTestFile,
+} from "../lib/driveE2e";
 
 describe("Drive with the published Tearleads SDK", () => {
   it("keeps an invalid recovery phrase available for correction", async () => {
@@ -38,19 +43,7 @@ describe("Drive with the published Tearleads SDK", () => {
       "Saved on this device",
     );
     await $("button[aria-label='Close dialog']").click();
-    await browser.execute(() => {
-      const input =
-        document.querySelector<HTMLInputElement>("input[type='file']");
-      if (!input) throw new Error("Upload input missing");
-      const transfer = new DataTransfer();
-      transfer.items.add(
-        new File(["hello from the first external SDK host"], "hello.txt", {
-          type: "text/plain",
-        }),
-      );
-      input.files = transfer.files;
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    await uploadTestFile("hello.txt", "hello from the first external SDK host");
     await expect($("button=hello.txt")).toBeDisplayed();
     await $("button=hello.txt").click();
     await expect($("button[aria-label='Download hello.txt']")).toBeDisplayed();
@@ -68,19 +61,7 @@ describe("Drive with the published Tearleads SDK", () => {
     await $("button[aria-label='Close dialog']").click();
     await $("button=hello.txt").click();
     await expect($("button[aria-label='Download hello.txt']")).toBeDisplayed();
-    await browser.execute(() => {
-      // Capture this test's download in the browser without a machine-specific directory.
-      const original = HTMLAnchorElement.prototype.click;
-      HTMLAnchorElement.prototype.click = function () {
-        if (this.download === "hello.txt") {
-          void fetch(this.href)
-            .then((r) => r.text())
-            .then((text) =>
-              document.body.setAttribute("data-test-download", text),
-            );
-        } else original.call(this);
-      };
-    });
+    await captureAnchorDownload("hello.txt");
     await $("button[aria-label='Download hello.txt']").click();
     await expect($("body")).toHaveAttribute(
       "data-test-download",
@@ -90,13 +71,7 @@ describe("Drive with the published Tearleads SDK", () => {
     await $("button=Your identity").click();
     await expect($(".drive-identity code")).toHaveText(fingerprint);
     await $("button[aria-label='Close dialog']").click();
-    const requests = await browser.execute(() =>
-      performance
-        .getEntriesByType("resource")
-        .map((entry) => entry.name)
-        .filter((url) => url.startsWith("https://api.tearleads.com")),
-    );
-    expect(requests).toEqual([]);
+    await expectNoProductionApiRequests();
     expect(
       (await $(".drive-error[role='alert']").isExisting())
         ? await $(".drive-error[role='alert']").getText()
@@ -195,10 +170,10 @@ describe("Drive with the published Tearleads SDK", () => {
         const app = document.querySelector(".drive-app");
         return app && getComputedStyle(app).backgroundColor;
       });
-    // The browser's chrome follows the theme through one theme-color tag.
     await expect($(".drive-app")).toBeDisplayed();
     await expect($("html")).toHaveAttribute("data-theme", "graphite");
     expect(await background()).toBe("rgb(22, 22, 22)");
+    // The browser's chrome follows the theme through one theme-color tag.
     await expectThemeColor("#161616");
     await $("button[aria-label='Switch to Paper theme']").click();
     await expect($("html")).toHaveAttribute("data-theme", "paper");

@@ -1,4 +1,9 @@
 import { $, browser, expect } from "@wdio/globals";
+import {
+  captureAnchorDownload,
+  expectNoProductionApiRequests,
+  uploadTestFile,
+} from "../lib/driveE2e";
 
 describe("Local Tearleads API integration", () => {
   it("recovers the identity, note and attachment in a fresh browser", async () => {
@@ -61,21 +66,10 @@ describe("Local Tearleads API integration", () => {
       wait: 30000,
     });
     await $(".drive-table .drive-file-name").click();
-    await browser.execute(() => {
-      const input =
-        document.querySelector<HTMLInputElement>("input[type='file']");
-      if (!input) throw new Error("Upload input missing");
-      const transfer = new DataTransfer();
-      transfer.items.add(
-        new File(
-          ["Bytes recovered from the Tearleads server"],
-          "round-trip.txt",
-          { type: "text/plain" },
-        ),
-      );
-      input.files = transfer.files;
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    await uploadTestFile(
+      "round-trip.txt",
+      "Bytes recovered from the Tearleads server",
+    );
     await $("button=round-trip.txt").click();
     await expect($(".drive-attachments")).toBeDisplayed();
     await $("#drive-note-text").setValue(
@@ -99,14 +93,7 @@ describe("Local Tearleads API integration", () => {
         ? await $(".drive-error").getText()
         : "",
     ).toBe("");
-    expect(
-      await browser.execute(() =>
-        performance
-          .getEntriesByType("resource")
-          .map((e) => e.name)
-          .filter((url) => url.startsWith("https://api.tearleads.com")),
-      ),
-    ).toEqual([]);
+    await expectNoProductionApiRequests();
     await browser.reloadSession();
     await browser.url("/");
     await $(".drive-welcome-actions .drive-secondary").waitForDisplayed({
@@ -135,16 +122,7 @@ describe("Local Tearleads API integration", () => {
       "round-trip.txt\nA note recovered from the server.",
       { wait: 30000 },
     );
-    await browser.execute(() => {
-      HTMLAnchorElement.prototype.click = function () {
-        if (this.download === "round-trip.txt")
-          void fetch(this.href)
-            .then((r) => r.text())
-            .then((text) =>
-              document.body.setAttribute("data-test-download", text),
-            );
-      };
-    });
+    await captureAnchorDownload("round-trip.txt");
     await $("button[aria-label='Download round-trip.txt']").click();
     await expect($("body")).toHaveAttribute(
       "data-test-download",

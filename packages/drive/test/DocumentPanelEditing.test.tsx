@@ -1,12 +1,13 @@
 import { afterAll, expect, mock, spyOn, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import type {
-  DocumentSnapshot,
-  DocumentStore,
-  DocumentSummary,
-} from "@tearleads/client-sdk";
+import type { DocumentStore } from "@tearleads/client-sdk";
 import { act } from "react";
 import type { DriveHost } from "../src/host";
+import {
+  makeDocumentSnapshot,
+  makeDocumentSummary,
+  setTextareaValue,
+} from "./documentFixtures";
 
 // React detects input event support on import; initialize its DOM first.
 GlobalRegistrator.register();
@@ -16,31 +17,8 @@ const { DocumentPanel } = await import("../src/DocumentPanel");
 afterAll(() => GlobalRegistrator.unregister());
 
 async function editScenario(remoteChange: boolean, replace: boolean) {
-  const summary: DocumentSummary = {
-    id: "local-note",
-    documentId: "remote-note",
-    containerId: "folder",
-    title: "Original",
-    updatedAt: "2026-10-11T00:00:00Z",
-  };
-  let snapshot: DocumentSnapshot = {
-    attachments: [],
-    attachmentStorageKeyBySlotId: {},
-    attachmentStatusBySlotId: {},
-    canAttach: true,
-    canWrite: true,
-    currentAuthorId: null,
-    documentId: summary.documentId,
-    documentKind: "note",
-    effectiveAccessLevel: "write",
-    fieldValidationIssues: [],
-    ready: true,
-    rows: [],
-    structuredFields: {},
-    text: "Original",
-    title: "Original",
-    syncing: false,
-  };
+  const summary = makeDocumentSummary();
+  let snapshot = makeDocumentSnapshot({ documentId: summary.documentId });
   const listeners = new Set<() => void>();
   const setText = mock(async (_text: string) => undefined);
   const store = {
@@ -76,16 +54,7 @@ async function editScenario(remoteChange: boolean, replace: boolean) {
         />,
       ),
     );
-    const editor = element.querySelector<HTMLTextAreaElement>("textarea");
-    if (!editor) throw new Error("Note editor missing");
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(
-        HTMLTextAreaElement.prototype,
-        "value",
-      )?.set?.call(editor, "My draft");
-      editor.dispatchEvent(new Event("input", { bubbles: true }));
-      editor.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    const editor = await act(async () => setTextareaValue(element, "My draft"));
     expect(element.textContent).toContain("Unsaved changes");
     if (remoteChange)
       await act(async () => {

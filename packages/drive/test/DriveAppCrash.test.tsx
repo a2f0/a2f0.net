@@ -2,38 +2,19 @@
 // so the DOM must exist before react-dom loads.
 import { afterAll, expect, mock, spyOn, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import type { DocumentSnapshot, DocumentSummary } from "@tearleads/client-sdk";
 import { act } from "react";
 import type { DriveHost } from "../src/host";
+import {
+  makeDocumentSnapshot,
+  makeDocumentSummary,
+  setTextareaValue,
+} from "./documentFixtures";
 
 GlobalRegistrator.register();
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-const summary: DocumentSummary = {
-  id: "local-note",
-  documentId: "remote-note",
-  containerId: "folder",
-  title: "Original",
-  updatedAt: "2026-10-11T00:00:00Z",
-};
-const snapshot: DocumentSnapshot = {
-  attachments: [],
-  attachmentStorageKeyBySlotId: {},
-  attachmentStatusBySlotId: {},
-  canAttach: true,
-  canWrite: true,
-  currentAuthorId: null,
-  documentId: summary.documentId,
-  documentKind: "note",
-  effectiveAccessLevel: "write",
-  fieldValidationIssues: [],
-  ready: true,
-  rows: [],
-  structuredFields: {},
-  text: "Original",
-  title: "Original",
-  syncing: false,
-};
+const summary = makeDocumentSummary();
+const snapshot = makeDocumentSnapshot({ documentId: summary.documentId });
 const subscribe = () => () => undefined;
 const view = { containers: [], ready: true };
 const crashed = Promise.withResolvers<void>();
@@ -98,15 +79,7 @@ test("a drive that closes under an edited note keeps the draft and offers to reo
   const confirm = spyOn(window, "confirm").mockReturnValue(true);
   try {
     await act(async () => root.render(<DriveApp />));
-    const editor = element.querySelector<HTMLTextAreaElement>("textarea");
-    if (!editor) throw new Error("Note editor missing");
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(
-        HTMLTextAreaElement.prototype,
-        "value",
-      )?.set?.call(editor, "My draft");
-      editor.dispatchEvent(new Event("input", { bubbles: true }));
-    });
+    const editor = await act(async () => setTextareaValue(element, "My draft"));
     expect(element.textContent).toContain("Unsaved changes");
     await act(async () => crashed.resolve());
     // The note and its draft stay, so the text can still be copied.
