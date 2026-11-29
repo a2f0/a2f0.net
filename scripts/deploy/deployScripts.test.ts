@@ -53,7 +53,7 @@ case "$*" in *"deploy.ts \${FAIL_TARGET-none}"*) exit 1 ;; esac
 `,
   curl: `#!/bin/sh
 for url; do :; done
-printf 'curl|%s\\n' "$url" >> "$CALLS"
+printf 'curl|%s|%s\\n' "$url" "\${CLOUDFLARE_API_TOKEN-unset}" >> "$CALLS"
 host=\${url#https://}
 host=\${host%/}
 [ -f "$RESPONSES/$host" ] || { echo 'curl: (7) Failed to connect' >&2; exit 7; }
@@ -291,7 +291,8 @@ test("the production deployment runs every app in CI's order, then verifies", as
   );
   expect(deploy.calls).toEqual([
     ...apps(false),
-    ...PROD_HOSTS.map((host) => `curl|https://${host}/`),
+    // Verification runs without the credentials the apps' guards received.
+    ...PROD_HOSTS.map((host) => `curl|https://${host}/|unset`),
   ]);
   expect(deploy.stdout).toContain("Production deployment finished.");
   expect(deploy.status).toBe(0);
@@ -332,7 +333,7 @@ test("the staging deployment publishes the staging resume, then verifies it", as
   expect(deploy.calls).toEqual([
     build("resume", "staging"),
     guard("resume", "resume-staging"),
-    "curl|https://staging.a2f0.net/",
+    "curl|https://staging.a2f0.net/|unset",
   ]);
   expect(deploy.status).toBe(0);
 
@@ -392,12 +393,21 @@ test("verification checks every host's final answer and search rules", async () 
     expect(failed.status).toBe(1);
   }
 
-  expect(
-    (await verify("staging", { "staging.a2f0.net": NOINDEX })).status,
-  ).toBe(0);
-  const indexable = await verify("staging", { "staging.a2f0.net": OK });
-  expect(indexable.stderr).toContain(
-    "FAIL: https://staging.a2f0.net/ lacks X-Robots-Tag: noindex, nofollow.",
-  );
-  expect(indexable.status).toBe(1);
+  // Staging needs both directives, in any spelling of the header.
+  for (const robots of [
+    "x-robots-tag: noindex, nofollow",
+    "X-Robots-Tag: nofollow,noindex",
+  ]) {
+    const body = `HTTP/2 200\r\n${robots}\r\n\r\n`;
+    expect((await verify("staging", { "staging.a2f0.net": body })).status).toBe(
+      0,
+    );
+  }
+  for (const body of [OK, "HTTP/2 200\r\nx-robots-tag: noindex\r\n\r\n"]) {
+    const indexable = await verify("staging", { "staging.a2f0.net": body });
+    expect(indexable.stderr).toContain(
+      "FAIL: https://staging.a2f0.net/ lacks X-Robots-Tag: noindex, nofollow.",
+    );
+    expect(indexable.status).toBe(1);
+  }
 });

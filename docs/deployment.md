@@ -92,11 +92,12 @@ scripts pass it.
 
 An app's script stops unless the worktree is clean and the credentials load,
 builds the app without them, then runs the guard with them; the guard builds
-the demo itself. A tier script checks the worktree and credentials once, runs
-each app's script in CI's order, times each step, and stops at the first
-failure, naming its step. `verifyDeployment.sh` needs no credentials: each
-host's root page must answer 200, production's without `noindex`, and
-staging's with `X-Robots-Tag: noindex, nofollow`. Their shared shell functions
+the demo itself. A tier script checks the worktree and credentials before the
+first build, runs each app's script in CI's order, times each step, and stops
+at the first failure, naming its step. It runs `verifyDeployment.sh` without
+credentials, which it doesn't need: each host's root page must answer 200,
+production's without `noindex`, and staging's with an `X-Robots-Tag` naming
+both `noindex` and `nofollow`. Their shared shell functions
 are in `scripts/deploy/common.sh`, and `scripts/deploy/deployScripts.test.ts`
 runs them against stub `bun`, `git`, and `curl` commands.
 

@@ -38,6 +38,7 @@ deploy_step drive "$REPO_ROOT/packages/drive/scripts/deploy/deploy.sh" ${dry_run
 if [[ -n "$dry_run" ]]; then
   echo "Production preview finished; nothing was published."
 else
-  deploy_step verify "$REPO_ROOT/scripts/deploy/verifyDeployment.sh" prod
+  deploy_step verify without_cloudflare_credentials \
+    "$REPO_ROOT/scripts/deploy/verifyDeployment.sh" prod
   echo "Production deployment finished."
 fi

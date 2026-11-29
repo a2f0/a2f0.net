@@ -28,6 +28,7 @@ deploy_step resume "$REPO_ROOT/packages/resume/scripts/deploy/deploy.sh" staging
 if [[ -n "$dry_run" ]]; then
   echo "Staging preview finished; nothing was published."
 else
-  deploy_step verify "$REPO_ROOT/scripts/deploy/verifyDeployment.sh" staging
+  deploy_step verify without_cloudflare_credentials \
+    "$REPO_ROOT/scripts/deploy/verifyDeployment.sh" staging
   echo "Staging deployment finished."
 fi

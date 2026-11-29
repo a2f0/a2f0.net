@@ -55,7 +55,8 @@ for url in "${urls[@]}"; do
   if [[ "$status" != 200 ]]; then
     echo "FAIL: $url answered ${status:-nothing}, not 200." >&2
     failures=$((failures + 1))
-  elif [[ "$tier" == staging ]] && ! grep -iqx 'x-robots-tag: noindex, nofollow' <<<"$robots"; then
+  elif [[ "$tier" == staging ]] &&
+    ! { grep -iq noindex <<<"$robots" && grep -iq nofollow <<<"$robots"; }; then
     echo "FAIL: $url lacks X-Robots-Tag: noindex, nofollow." >&2
     failures=$((failures + 1))
   elif [[ "$tier" == prod ]] && grep -iq noindex <<<"$robots"; then

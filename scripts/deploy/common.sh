@@ -65,7 +65,7 @@ load_cloudflare_deploy_env() {
   local token account
 
   if [[ -n "${CLOUDFLARE_API_TOKEN:-}" && -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
-    echo "Using Cloudflare deploy credentials from the environment." >&2
+    echo "Using the Cloudflare deploy credentials already in the environment." >&2
     return 0
   fi
   if [[ -n "${CLOUDFLARE_API_TOKEN:-}" || -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
