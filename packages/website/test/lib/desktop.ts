@@ -25,14 +25,18 @@ export const taskbar = (app: string) =>
 // shadow roots on the page, WebdriverIO's shadow-piercing `$` searches below
 // the root element unless a custom element is mounted, so `$("html")` finds
 // nothing on the desktop the page opens with; read the root directly.
-export const waitForRootAttribute = (name: string, value: string) =>
+export const waitForRootAttribute = (
+  name: string,
+  value: string,
+  timeoutMsg = `the page's root ${name} did not become ${value}`,
+) =>
   browser.waitUntil(
     async () =>
       (await browser.execute(
         (attribute) => document.documentElement.getAttribute(attribute),
         name,
       )) === value,
-    { timeoutMsg: `the page's root ${name} did not become ${value}` },
+    { timeoutMsg },
   );
 
 // A scrollbar changes the measured body width, replacing the SVG during
@@ -249,6 +253,28 @@ export const dnbmAction = (label: string) =>
   dnbmWindow().$(`.window-toolbar button[aria-label='${label}']`);
 export const playerAction = (label: string) =>
   playerWindow().$(`.window-toolbar button[aria-label='${label}']`);
+
+// Stubs the File System Access pickers so tests can assert they open inside a
+// user-activated press and then abort cleanly.
+export const stubDnbmFilePickers = async () => {
+  await browser.execute(() => {
+    const opened: [string, boolean][] = [];
+    const picker = (name: string) => async () => {
+      opened.push([name, navigator.userActivation.isActive]);
+      throw new DOMException("The user aborted a request.", "AbortError");
+    };
+    Object.assign(window, {
+      dnbmPickers: opened,
+      showOpenFilePicker: picker("open"),
+      showSaveFilePicker: picker("save"),
+    });
+  });
+  return () =>
+    browser.execute(
+      () =>
+        (window as unknown as { dnbmPickers: [string, boolean][] }).dnbmPickers,
+    );
+};
 
 // The app of the window foremost on the desktop.
 export const frontWindowApp = async () =>

@@ -1,9 +1,9 @@
-import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { afterEach, expect, test } from "bun:test";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 
+import { registerHappyDom } from "../test/lib/happyDom";
 import { WEBSITE_THEME_COLORS } from "./themes";
 import { useThemeColor } from "./useThemeColor";
 
@@ -17,12 +17,7 @@ function Probe() {
 
 let root: Root | undefined;
 
-beforeAll(() => {
-  GlobalRegistrator.register();
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-});
-
-afterAll(() => GlobalRegistrator.unregister());
+registerHappyDom();
 
 afterEach(async () => {
   await act(async () => root?.unmount());

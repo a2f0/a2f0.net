@@ -1,17 +1,8 @@
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  expect,
-  mock,
-  spyOn,
-  test,
-} from "bun:test";
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 
+import { registerHappyDom } from "../../test/lib/happyDom";
 import { GalaxyScreensaver } from "./GalaxyScreensaver";
 import { startGalaxyAnimation } from "./galaxyAnimation";
 
@@ -28,11 +19,7 @@ let colors: string[];
 const transform = mock();
 const fillRect = mock();
 
-beforeAll(() => {
-  GlobalRegistrator.register();
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-});
-afterAll(() => GlobalRegistrator.unregister());
+registerHappyDom();
 
 beforeEach(() => {
   canvas = document.createElement("canvas");

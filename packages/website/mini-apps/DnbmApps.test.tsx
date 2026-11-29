@@ -1,5 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, mock, test } from "bun:test";
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { beforeEach, expect, mock, test } from "bun:test";
 import {
   ThemeProvider,
   ThemeSwitch,
@@ -13,6 +12,11 @@ import { act, type ComponentType, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { WEBSITE_THEMES, type WebsiteThemeId } from "../components/themes";
+import {
+  clearThemeStorage,
+  findButton,
+  registerHappyDom,
+} from "../test/lib/happyDom";
 import { MiniAppWindow } from "./MiniAppWindow";
 import { EM_SPACE } from "./shared/menuLabels";
 import type { MiniAppId, MiniAppProps } from "./types";
@@ -241,15 +245,8 @@ const render = async (
     if (!found) throw new Error("The window is not showing");
     return found;
   };
-  const button = (name: string, scope: ParentNode = section()) => {
-    const match = [...scope.querySelectorAll("button")].find(
-      (candidate) =>
-        candidate.textContent?.trim() === name ||
-        candidate.getAttribute("aria-label") === name,
-    );
-    if (!match) throw new Error(`No button named ${name}`);
-    return match;
-  };
+  const button = (name: string, scope: ParentNode = section()) =>
+    findButton(name, scope);
   const dropdown = () =>
     section().querySelector<HTMLElement>(".window-menubar-dropdown");
   // A menu's items as the window shows them, with the menu then closed.
@@ -316,25 +313,12 @@ const render = async (
     unmount: async () => {
       await act(() => root.unmount());
       container.remove();
-      localStorage.removeItem("dnbm-test.theme");
-      document.documentElement.removeAttribute("data-theme");
-      document.documentElement.removeAttribute("data-theme-scheme");
+      clearThemeStorage("dnbm-test.theme");
     },
   };
 };
 
-beforeAll(() => {
-  GlobalRegistrator.register();
-  // happy-dom has no ResizeObserver; the window layer observes its surface.
-  globalThis.ResizeObserver ??= class {
-    disconnect = ignore;
-    observe = ignore;
-    unobserve = ignore;
-  };
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-});
-
-afterAll(() => GlobalRegistrator.unregister());
+registerHappyDom();
 
 beforeEach(() => {
   instances = [];

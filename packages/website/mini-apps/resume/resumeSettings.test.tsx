@@ -1,18 +1,14 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { expect, test } from "bun:test";
 import { ThemeProvider, ThemeSwitch } from "@tearleads/windowing";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 
 import { WEBSITE_THEMES } from "../../components/themes";
+import { clearThemeStorage, registerHappyDom } from "../../test/lib/happyDom";
 import { useResumeSettings } from "./resumeSettings";
 import { DARK, LIGHT } from "./useResumeMenus";
 
-beforeAll(() => {
-  GlobalRegistrator.register();
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-});
-afterAll(() => GlobalRegistrator.unregister());
+registerHappyDom();
 
 function Page({
   capture,
@@ -76,8 +72,6 @@ test("the resume follows the desktop and retains each scheme's page choice and s
   } finally {
     await act(() => root.unmount());
     container.remove();
-    localStorage.removeItem("resume-test.theme");
-    document.documentElement.removeAttribute("data-theme");
-    document.documentElement.removeAttribute("data-theme-scheme");
+    clearThemeStorage("resume-test.theme");
   }
 });

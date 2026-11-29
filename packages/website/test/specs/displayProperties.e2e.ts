@@ -1,5 +1,9 @@
 import { $, browser, expect } from "@wdio/globals";
-import { useDesktop, waitForResume } from "../lib/desktop";
+import {
+  useDesktop,
+  waitForResume,
+  waitForRootAttribute,
+} from "../lib/desktop";
 
 const displayWindow = () => $("section.window:has(.display-properties-window)");
 
@@ -447,13 +451,10 @@ describe("Website Display Properties", () => {
       const id = await theme.$("input").getValue();
       await theme.scrollIntoView();
       await theme.click();
-      await browser.waitUntil(
-        () =>
-          browser.execute(
-            (value) => document.documentElement.dataset.theme === value,
-            id,
-          ),
-        { timeoutMsg: `${label} was not reachable on the narrow desktop` },
+      await waitForRootAttribute(
+        "data-theme",
+        id,
+        `${label} was not reachable on the narrow desktop`,
       );
       expect((await displayLayout()).clipped).not.toContain(label);
     }
@@ -478,13 +479,7 @@ describe("Website Display Properties", () => {
     await selectWallpaper("Bricks", "bricks");
     await displayWindow().$("label=Paper").click();
     await displayWindow().$("label=Galaxy").click();
-    await browser.waitUntil(
-      () =>
-        browser.execute(
-          () => document.documentElement.dataset.theme === "paper",
-        ),
-      { timeoutMsg: "the theme did not change to Paper" },
-    );
+    await waitForRootAttribute("data-theme", "paper");
 
     await displayWindow().$("button=Reset Defaults").click();
     await browser.waitUntil(
@@ -549,13 +544,7 @@ describe("Website Display Properties", () => {
       const paperChoice = displayWindow().$("label=Paper");
       await paperChoice.scrollIntoView();
       await paperChoice.click();
-      await browser.waitUntil(
-        () =>
-          browser.execute(
-            () => document.documentElement.dataset.theme === "paper",
-          ),
-        { timeoutMsg: "the theme did not change to Paper" },
-      );
+      await waitForRootAttribute("data-theme", "paper");
       const paper = await patternReadability();
       for (const result of [graphite, paper]) {
         expect(result.contrast).toBeGreaterThanOrEqual(4.5);
