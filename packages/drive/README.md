@@ -149,8 +149,8 @@ Bootstrap verifies that neither the Worker nor its custom domain already
 exists, previews the exact assets, and rechecks local and remote evidence before
 creating the Worker with public development URLs disabled. Terraform then
 attaches the hostname through its normal saved-plan review. Subsequent deploys
-use `bun run --cwd packages/drive deploy` and require the existing identities;
-`preview` performs those checks without publishing.
+use `bun run deploy:drive` and require the existing identities;
+`bun run preview:drive` performs those checks without publishing.
 
 ## Future website integration
 

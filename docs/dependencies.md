@@ -174,7 +174,7 @@ The remaining advisory constraints need their owning packages updated:
 ## Worker preview
 
 Every owned deployment script and CI deployment runs `scripts/deploy/deploy.ts`.
-Use the matching `preview:*` root script or Drive's `preview` script first. The deployment itself repeats the preview and fresh checks.
+Use the matching `preview:*` root script first. The deployment itself repeats the preview and fresh checks.
 
 For changes to this guard, run the manual workflow on the reviewed clean feature
 branch with `gh workflow run main.yml --ref <branch> -f preview=true`. Wait for

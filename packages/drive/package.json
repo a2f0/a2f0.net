@@ -20,8 +20,8 @@
     "test": "bun run build && start-server-and-test 'bun run start' http://localhost:4004 'bun run test:served'",
     "test:served": "wdio run wdio.conf.ts",
     "test:integration": "wdio run wdio.conf.ts --spec ./test/integration/connection.e2e.ts",
-    "deploy": "bun run build && bun ../../scripts/deploy/deploy.ts drive",
-    "preview": "bun run build && bun ../../scripts/deploy/deploy.ts drive --dry-run"
+    "deploy": "bash scripts/deploy/deploy.sh",
+    "preview": "bash scripts/deploy/deploy.sh --dry-run"
   },
   "dependencies": {
     "@a2f0/ct-client": "0.1.6",

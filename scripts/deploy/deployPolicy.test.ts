@@ -358,15 +358,29 @@ test("failed preview or changed local/remote evidence prevents mutation", async 
 });
 
 test("all owned deploy entrypoints use the guard", async () => {
-  for (const folder of ["resume", "website", "demo", "drive"]) {
-    const manifest = await file(
-      new URL(`../../packages/${folder}/package.json`, import.meta.url),
-    ).json();
+  const read = (path: string) =>
+    file(new URL(`../../${path}`, import.meta.url)).text();
+  // Each app's deploy and preview scripts run its deploy.sh, which ends by
+  // handing its target to the guard (deployScripts.test.ts runs them).
+  const guards = {
+    resume: 'run_deploy_guard "resume-$tier"',
+    website: "run_deploy_guard website",
+    demo: "run_deploy_guard demo",
+    drive: "run_deploy_guard drive",
+  };
+  for (const [folder, guard] of Object.entries(guards)) {
+    const manifest = JSON.parse(await read(`packages/${folder}/package.json`));
     for (const [name, command] of Object.entries(manifest.scripts)) {
-      if (name.startsWith("deploy"))
-        expect(command).toContain("scripts/deploy/deploy.ts");
+      if (name.startsWith("deploy") || name.startsWith("preview"))
+        expect(command).toStartWith("bash scripts/deploy/deploy.sh");
     }
+    const script = await read(`packages/${folder}/scripts/deploy/deploy.sh`);
+    expect(script).toEndWith(`\n${guard} \${dry_run:+"$dry_run"}\n`);
+    expect(script).not.toContain("wrangler deploy");
   }
+  expect(await read("scripts/deploy/common.sh")).toContain(
+    'bun "$deploy_repo_root/scripts/deploy/deploy.ts" "$@"',
+  );
   const workflow = await file(
     new URL("../../.github/workflows/main.yml", import.meta.url),
   ).text();

@@ -97,7 +97,10 @@ aspell --master=en_US --lang=en_US -c packages/shared/resume.json
 ## Script ownership
 
 Repository policy and formatting checks live in `scripts/checks/`; guarded
-Worker and Terraform entrypoints live in `scripts/deploy/`. Workspace asset
+Worker and Terraform entrypoints, and the tier deployment scripts, live in
+`scripts/deploy/`. Each deployable app's deployment script lives in its
+package's `scripts/deploy/` (see
+[deployment scripts](deployment.md#deployment-scripts)). Workspace asset
 generators stay with their package under `scripts/build/`, and the resume
 schema validator lives under its `scripts/checks/`. Use package scripts as the
 stable interface. Keep native Terraform wrappers in `terraform/`.
