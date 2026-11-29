@@ -49,6 +49,7 @@ printf '%s\\n' "\${PWD#"$FIXTURE"/}|$*|\${CLOUDFLARE_API_TOKEN-unset}|\${CLOUDFL
 case "$*" in *"deploy.ts \${FAIL_TARGET-none}"*) exit 1 ;; esac
 `,
   git: `#!/bin/sh
+[ -z "\${GIT_BROKEN-}" ] || { echo 'fatal: not a git repository' >&2; exit 128; }
 [ -z "\${DIRTY-}" ] || echo ' M changed.ts'
 `,
   curl: `#!/bin/sh
@@ -239,14 +240,23 @@ test("missing or unreadable secrets stop before building, without printing them"
   }
 });
 
-test("a dirty checkout stops before building", async () => {
-  const run = await fixture();
-  const result = await run("packages/website/scripts/deploy/deploy.sh", [], {
-    DIRTY: "1",
-  });
-  expect(result.stderr).toContain("Deploy only a committed, clean worktree");
-  expect(result.calls).toEqual([]);
-  expect(result.status).not.toBe(0);
+test("a dirty or unreadable checkout stops before building", async () => {
+  for (const [env, message] of [
+    [{ DIRTY: "1" }, "Deploy only a committed, clean worktree"],
+    // A failing git must not read as a clean worktree.
+    [{ GIT_BROKEN: "1" }, "fatal: not a git repository"],
+  ] as const) {
+    for (const script of [
+      "packages/website/scripts/deploy/deploy.sh",
+      "scripts/deploy/deployProduction.sh",
+    ]) {
+      const run = await fixture();
+      const result = await run(script, [], env);
+      expect(result.stderr).toContain(message);
+      expect(result.calls).toEqual([]);
+      expect(result.status).not.toBe(0);
+    }
+  }
 });
 
 test("entrypoints accept only their documented arguments", async () => {

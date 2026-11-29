@@ -6,8 +6,8 @@
 
 deploy_repo_root="$(CDPATH='' cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 
-# Sets dry_run to --dry-run when that is the only argument, or to empty when
-# there are none. Callers pass it on as ${dry_run:+"$dry_run"}.
+# Sets dry_run to --dry-run when every argument is --dry-run, or to empty when
+# there are none; anything else prints the usage and exits 2. Callers pass it on as ${dry_run:+"$dry_run"}.
 # shellcheck disable=SC2034 # dry_run is read by the caller.
 parse_dry_run() {
   local usage="$1" argument
@@ -31,7 +31,10 @@ parse_dry_run() {
 # The guard in deploy.ts refuses a dirty worktree too; checking first stops
 # before a build that would be thrown away.
 require_clean_checkout() {
-  if [[ -n "$(git -C "$deploy_repo_root" status --porcelain --untracked-files=normal)" ]]; then
+  local changes
+  # A git failure stops here rather than reading as a clean worktree.
+  changes="$(git -C "$deploy_repo_root" status --porcelain --untracked-files=normal)" || return 1
+  if [[ -n "$changes" ]]; then
     echo "Deploy only a committed, clean worktree: $deploy_repo_root" >&2
     return 1
   fi
@@ -65,7 +68,7 @@ load_cloudflare_deploy_env() {
   local token account
 
   if [[ -n "${CLOUDFLARE_API_TOKEN:-}" && -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
-    echo "Using the Cloudflare deploy credentials already in the environment." >&2
+    echo "Using Cloudflare deploy credentials from CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID." >&2
     return 0
   fi
   if [[ -n "${CLOUDFLARE_API_TOKEN:-}" || -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
