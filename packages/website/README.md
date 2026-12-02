@@ -107,7 +107,10 @@ and scale across one. The same system tray sits in the routed taskbar's corner.
 Next.js leaves the routed shell's history entries to it.
 
 The app uses an exact-pinned, published `@tearleads/windowing` package.
-Install from this repository's root:
+[`components/Desktop.tsx`](components/Desktop.tsx) describes the desktop in
+one of its `WindowingAppConfig`s (the mini-apps, where their windows open, the
+layout, and the visitor's theme, wallpaper, start menu, and tray choices) and
+mounts it with `WindowingAppProvider`. Install from this repository's root:
 
 ```sh
 bun ci

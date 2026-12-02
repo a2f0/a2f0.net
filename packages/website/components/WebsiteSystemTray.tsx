@@ -23,12 +23,14 @@ function LayoutSwitch() {
   return <NavigationModeSwitch mode={mode} />;
 }
 
+export type WebsiteTrayAppId = "layout" | "theme";
+
 /**
  * The taskbar corner's tray apps, in both layouts: the layout switch, then the
  * theme switch. Each one's context menu turns it off; Display Properties turns
  * it back on.
  */
-export const WEBSITE_SYSTEM_TRAY: SystemTrayDefinition<"layout" | "theme"> = {
+export const WEBSITE_SYSTEM_TRAY: SystemTrayDefinition<WebsiteTrayAppId> = {
   apps: {
     layout: {
       component: LayoutSwitch,
