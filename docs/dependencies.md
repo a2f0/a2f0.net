@@ -145,6 +145,14 @@ bounded subprocess, alongside the real CLI's rule options and severity checks.
 Remove the override when Markdownlint owns a fixed engine and those checks pass
 without it. Do not use it to force an unrelated engine major.
 
+The `cross-spawn` 7.1.2 override replaces the 7.0.6 that `@wdio/cli` (through
+`create-wdio`) and `start-server-and-test` (through `execa`) resolve, both
+dev-only owners whose `^7.0.3` ranges admit it. 7.0.x carries a
+[command-injection advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+for batch files spawned on Windows, which fails CI's critical `bun audit`.
+Remove the override when every owner resolves 7.1.0 or later by itself and
+`bun audit --audit-level=critical` passes without it.
+
 WebdriverIO 10 uses Puppeteer browser downloads without the former `basic-ftp`
 and `extract-zip` dependency path. Puppeteer's downloader uses the system `unzip`
 on macOS/Linux; its optional `yauzl` peer is only a fallback. Verify a fresh

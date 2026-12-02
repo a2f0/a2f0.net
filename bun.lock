@@ -191,6 +191,7 @@
   },
   "overrides": {
     "@types/node": "26.6.6",
+    "cross-spawn": "7.1.2",
     "re2js": "2.8.7",
   },
   "packages": {
@@ -1066,7 +1067,7 @@
 
     "create-wdio": ["create-wdio@10.1.0", "", { "dependencies": { "chalk": "^6.0.1", "commander": "^15.0.0", "cross-spawn": "^7.0.3", "ejs": "^7.0.1", "execa": "^10.1.0", "import-meta-resolve": "^4.1.0", "inquirer": "^14.2.3", "normalize-package-data": "^8.0.0", "read-package-up": "^12.0.0", "semver": "^7.6.3", "type-fest": "^5.10.0", "yargs": "^18.2.0" }, "bin": { "create-wdio": "bin/wdio.js" } }, "sha512-tFlgNLoSDG1S2U9dpJqkv8tWHuT0cre5kNKGHEhjG6o9hyaTFa6aawO7U5aFxAk5Ts4rV63sNDiGMCoj2cifEw=="],
 
-    "cross-spawn": ["cross-spawn@7.0.6", "", { "dependencies": { "path-key": "^3.1.0", "shebang-command": "^2.0.0", "which": "^2.0.1" } }, "sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA=="],
+    "cross-spawn": ["cross-spawn@7.1.2", "", { "dependencies": { "path-key": "^3.1.0", "shebang-command": "^2.0.0", "which": "^2.0.1" } }, "sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg=="],
 
     "css-color-keywords": ["css-color-keywords@1.0.0", "", {}, "sha512-FyyrDHZKEjXDpNJYvVsV960FiqQyXc/LlYmsxl2BcdMb2WPx0OGRVgTg55rPSyLSNMqP52R9r8geSp7apN3Ofg=="],
 
