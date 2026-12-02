@@ -2,30 +2,21 @@ import {
   createOpfsDesktopStateStorage,
   DesktopIcons,
   DesktopWallpaper,
-  isWindowedLayoutEligible,
-  LauncherNavigationProvider,
-  type NavigationMode,
-  NavigationModeOverrideProvider,
   RoutedPane,
-  readNavigationEnvironment,
-  resolveNavigationMode,
-  StartMenuPreferencesProvider,
-  SystemTrayProvider,
-  ThemeProvider,
-  useNavigationModeDocumentAttribute,
-  useNavigationModeOverride,
   useRoutedLayoutTier,
+  useWindowingApp,
   useWindowStateData,
-  WallpaperProvider,
-  WindowStateProvider,
+  type WindowingAppConfig,
+  WindowingAppLauncher,
+  WindowingAppProvider,
 } from "@tearleads/windowing";
 import { useRouter } from "next/router";
-import { type PropsWithChildren, useEffect, useState } from "react";
+import { type PropsWithChildren, useEffect } from "react";
 import { MINI_APP_DESKTOP_ICONS } from "../mini-apps/catalog";
 import { MiniAppBoundary } from "../mini-apps/MiniAppBoundary";
 import { MiniAppWindow } from "../mini-apps/MiniAppWindow";
 import { MINI_APP_LAUNCHERS } from "../mini-apps/registry";
-import { isMiniAppId } from "../mini-apps/types";
+import { isMiniAppId, type MiniAppId } from "../mini-apps/types";
 import { placeMiniAppWindow } from "../mini-apps/windowPlacement";
 import { DesktopSurfaceWithMenu } from "./DesktopMenu";
 import { trackInputModality } from "./inputModality";
@@ -36,20 +27,57 @@ import {
   DEFAULT_WEBSITE_THEME,
   THEME_STORAGE_KEY,
   WEBSITE_THEMES,
+  type WebsiteThemeId,
 } from "./themes";
 import {
   SYSTEM_TRAY_STORAGE_KEY,
   WEBSITE_SYSTEM_TRAY,
   WebsiteSystemTray,
+  type WebsiteTrayAppId,
 } from "./WebsiteSystemTray";
 import {
   DEFAULT_WEBSITE_WALLPAPER,
   WALLPAPER_STORAGE_KEY,
   WEBSITE_WALLPAPERS,
+  type WebsiteWallpaperId,
 } from "./wallpapers";
 
-// Where the windowed/routed switch keeps the visitor's choice.
-const NAVIGATION_MODE_STORAGE_KEY = "website.navigationMode";
+// The desktop: its mini-apps, where each window opens, the layout, and the
+// visitor's display choices. The layout is the one for the screen the page
+// loaded on, or the visitor's choice where windows suit that screen. Resizing
+// does not change it, since a switch remounts every app (stopping audio, for
+// one); the switch does. The routed tiers differ only in their home app, so
+// the start menu's preferences list the phone's.
+const WEBSITE_APP: WindowingAppConfig<
+  MiniAppId,
+  WebsiteThemeId,
+  WebsiteTrayAppId,
+  WebsiteWallpaperId
+> = {
+  launcher: MINI_APP_LAUNCHERS.mobile,
+  navigation: {
+    followScreen: false,
+    preferredMode: "windowed",
+    storageKey: "website.navigationMode",
+  },
+  startMenu: { storageKey: "website.startMenu" },
+  theme: {
+    defaultTheme: DEFAULT_WEBSITE_THEME,
+    storageKey: THEME_STORAGE_KEY,
+    themes: WEBSITE_THEMES,
+  },
+  tray: {
+    definition: WEBSITE_SYSTEM_TRAY,
+    storageKey: SYSTEM_TRAY_STORAGE_KEY,
+  },
+  wallpaper: {
+    defaultWallpaper: DEFAULT_WEBSITE_WALLPAPER,
+    storageKey: WALLPAPER_STORAGE_KEY,
+    wallpapers: WEBSITE_WALLPAPERS,
+  },
+  windows: { placeWindow: placeMiniAppWindow },
+};
+
 const LAUNCHER_PLACEMENT_STORAGE_KEY = "website.launcherPlacement";
 
 // Where the desktop keeps its icon layout: a file in this origin's private
@@ -85,25 +113,6 @@ function RoutedMiniAppBoundary({
   return <MiniAppBoundary appId={appId}>{children}</MiniAppBoundary>;
 }
 
-/**
- * The layout for the screen the page loaded on, or the visitor's choice where
- * windows suit that screen. Resizing does not change it, since a switch
- * remounts every app (stopping audio, for one); the switch does.
- */
-function useLayout(): NavigationMode {
-  const { override } = useNavigationModeOverride();
-  const [environment] = useState(readNavigationEnvironment);
-  const choice =
-    override === "windowed" && !isWindowedLayoutEligible(environment)
-      ? null
-      : override;
-  return resolveNavigationMode({
-    environment,
-    forcedMode: choice ?? undefined,
-    preferredMode: "windowed",
-  });
-}
-
 const ROUTED_MENU_ICON = <StartIcon className="desktop-start-icon" />;
 // The taskbar's corner, as on the desktop.
 const ROUTED_TRAY = <WebsiteSystemTray />;
@@ -116,42 +125,32 @@ const ROUTED_TRAY = <WebsiteSystemTray />;
  * resume on a tablet and the artwork on a phone.
  */
 function DesktopLayout() {
-  const mode = useLayout();
+  const { mode } = useWindowingApp();
   const tier = useRoutedLayoutTier();
-  useNavigationModeDocumentAttribute(mode);
 
   return (
-    <WindowStateProvider>
-      <LauncherNavigationProvider
-        definition={MINI_APP_LAUNCHERS[tier]}
-        mode={mode}
-        placeWindow={placeMiniAppWindow}
-        // Switching back to the desktop restores the windows the visitor left open.
-        routeWindowEnabled={false}
-      >
-        <StartMenuPreferencesProvider
-          definition={MINI_APP_LAUNCHERS[tier]}
-          storageKey="website.startMenu"
-        >
-          <main className={`desktop desktop--${mode}`}>
-            <h1 className="visually-hidden">a2f0</h1>
-            {mode === "routed" ? (
-              <RoutedPane
-                AppBoundary={RoutedMiniAppBoundary}
-                launcherPlacementStorageKey={LAUNCHER_PLACEMENT_STORAGE_KEY}
-                menuIcon={ROUTED_MENU_ICON}
-                taskbarTray={ROUTED_TRAY}
-              />
-            ) : (
-              <>
-                <DesktopSurface />
-                <Taskbar />
-              </>
-            )}
-          </main>
-        </StartMenuPreferencesProvider>
-      </LauncherNavigationProvider>
-    </WindowStateProvider>
+    <WindowingAppLauncher
+      definition={MINI_APP_LAUNCHERS[tier]}
+      // Switching back to the desktop restores the windows the visitor left open.
+      routeWindowEnabled={false}
+    >
+      <main className={`desktop desktop--${mode}`}>
+        <h1 className="visually-hidden">a2f0</h1>
+        {mode === "routed" ? (
+          <RoutedPane
+            AppBoundary={RoutedMiniAppBoundary}
+            launcherPlacementStorageKey={LAUNCHER_PLACEMENT_STORAGE_KEY}
+            menuIcon={ROUTED_MENU_ICON}
+            taskbarTray={ROUTED_TRAY}
+          />
+        ) : (
+          <>
+            <DesktopSurface />
+            <Taskbar />
+          </>
+        )}
+      </main>
+    </WindowingAppLauncher>
   );
 }
 
@@ -164,29 +163,10 @@ export default function Desktop() {
   useEffect(() => router.beforePopState(() => false), [router]);
 
   return (
-    <ThemeProvider
-      defaultTheme={DEFAULT_WEBSITE_THEME}
-      storageKey={THEME_STORAGE_KEY}
-      themes={WEBSITE_THEMES}
-    >
-      <WallpaperProvider
-        defaultWallpaper={DEFAULT_WEBSITE_WALLPAPER}
-        storageKey={WALLPAPER_STORAGE_KEY}
-        wallpapers={WEBSITE_WALLPAPERS}
-      >
-        <SystemTrayProvider
-          definition={WEBSITE_SYSTEM_TRAY}
-          storageKey={SYSTEM_TRAY_STORAGE_KEY}
-        >
-          <NavigationModeOverrideProvider
-            storageKey={NAVIGATION_MODE_STORAGE_KEY}
-          >
-            <WebsiteScreensaverProvider>
-              <DesktopLayout />
-            </WebsiteScreensaverProvider>
-          </NavigationModeOverrideProvider>
-        </SystemTrayProvider>
-      </WallpaperProvider>
-    </ThemeProvider>
+    <WindowingAppProvider config={WEBSITE_APP}>
+      <WebsiteScreensaverProvider>
+        <DesktopLayout />
+      </WebsiteScreensaverProvider>
+    </WindowingAppProvider>
   );
 }
