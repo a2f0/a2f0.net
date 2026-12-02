@@ -36,7 +36,7 @@ const chooseFromTrayMenu = async (
   await $(".menu").$(`button=${item}`).click();
 };
 
-const storedDisabledApps = () =>
+const storedTrayChoices = () =>
   browser.execute(() => localStorage.getItem("website.systemTray"));
 
 describe("Website system tray", () => {
@@ -57,7 +57,9 @@ describe("Website system tray", () => {
     await expect(display).toBeDisplayed();
     await display.$("label=Theme Switch").click();
     await waitForTray(WINDOWED_TRAY, [LAYOUT, THEME]);
-    expect(await storedDisabledApps()).toBe("[]");
+    // Turning it back on is the visitor's own choice, kept as an opt-in so a
+    // later change to the site's default does not turn it off again.
+    expect(await storedTrayChoices()).toBe('[{"enabled":"theme"}]');
   });
 
   it("turns every app back on with Reset Defaults on the desktop", async () => {
@@ -67,7 +69,7 @@ describe("Website system tray", () => {
     await display.$("label=Layout Switch").click();
     await display.$("label=Theme Switch").click();
     await waitForTray(WINDOWED_TRAY, []);
-    expect(JSON.parse((await storedDisabledApps()) ?? "[]")).toEqual([
+    expect(JSON.parse((await storedTrayChoices()) ?? "[]")).toEqual([
       "layout",
       "theme",
     ]);
