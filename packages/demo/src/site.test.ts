@@ -13,6 +13,7 @@ import {
 
 import { AsciiDisplay } from "./ascii/display";
 import { Etcher } from "./etch/etcher";
+import { Lens } from "./lens";
 import { MODES, type Mode } from "./mode";
 import { Rain } from "./rain/rain";
 import { mountSite } from "./site";
@@ -495,3 +496,43 @@ test("offers to play again the moment another mode stops the rain", async () => 
     stub.restore();
   }
 });
+
+test.each([
+  [true, "finished"],
+  [false, "cut short"],
+])(
+  "shows a mode chosen while a flood plays once the flood ends (flooded: %p, %s)",
+  async (flooded) => {
+    const stub = stubAsciiAndRain();
+    const flooding = Promise.withResolvers<boolean>();
+    const flood = spyOn(Lens.prototype, "flood").mockReturnValue(
+      flooding.promise,
+    );
+    try {
+      const container = render();
+      const unmount = mountSite(container);
+      await settled();
+      // A click floods toward the SVG, and the rain is chosen meanwhile.
+      clickArt(container);
+      await settled();
+      expect(flood).toHaveBeenCalledTimes(1);
+      choose(container, "rain");
+      await settled();
+      expect(stub.play).not.toHaveBeenCalled();
+      flooding.resolve(flooded);
+      await settled();
+      // The rain writes the ASCII, which never left the stage.
+      expect(site(container)).toMatchObject({
+        view: "ascii",
+        mode: "rain",
+        play: { playing: true },
+      });
+      expect(stub.play).toHaveBeenCalledTimes(1);
+      expect(flood).toHaveBeenCalledTimes(1);
+      unmount();
+    } finally {
+      flood.mockRestore();
+      stub.restore();
+    }
+  },
+);

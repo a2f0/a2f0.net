@@ -165,7 +165,7 @@ export function startMatrixRainAnimation(
   const animate = (timestamp: number) => {
     if (disposed) return;
     if (previous !== null) {
-      elapsed += Math.min(timestamp - previous, FRAME_MAX);
+      elapsed += Math.max(0, Math.min(timestamp - previous, FRAME_MAX));
     }
     previous = timestamp;
     advanceRain(field, elapsed, random);

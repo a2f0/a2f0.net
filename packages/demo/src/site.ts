@@ -255,10 +255,8 @@ export const mountSite = (container: HTMLElement): (() => void) => {
     resized.disconnect();
     clearTimeout(resizeTimer);
     display.abandon();
+    // The animations end without settling; stopping resets their button.
     stopAnimating();
-    // The animations end without settling, so their button resets here.
-    delete play.dataset.playing;
-    labelPlay();
     lens.snap(0);
   };
 };
