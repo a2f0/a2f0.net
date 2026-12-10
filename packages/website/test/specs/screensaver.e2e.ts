@@ -2,6 +2,26 @@ import { $, browser, expect } from "@wdio/globals";
 import { useDesktop, waitForResume, waitForResumeFit } from "../lib/desktop";
 
 const canvas = () => $("dialog.screensaver-overlay canvas");
+const START = ".desktop-taskbar button[aria-label='Menu']";
+
+// The viewport center of the first element matching `selector`, or of the
+// first whose text is `text` when given.
+const centerOf = (selector: string, text: string | null = null) =>
+  browser.execute(
+    (selector, text) => {
+      const element = [...document.querySelectorAll(selector)].find(
+        (candidate) => text === null || candidate.textContent?.trim() === text,
+      );
+      if (!element) throw new Error(`Missing ${selector} ${text ?? ""}`);
+      const bounds = element.getBoundingClientRect();
+      return {
+        x: Math.round(bounds.x + bounds.width / 2),
+        y: Math.round(bounds.y + bounds.height / 2),
+      };
+    },
+    selector,
+    text,
+  );
 
 async function startFromDesktop() {
   await browser
@@ -105,10 +125,41 @@ describe("desktop screensavers", () => {
   });
 
   it("ignores launch motion, resizes, then dismisses without clicking through", async () => {
-    await startFromDesktop();
-    await browser.action("pointer").move({ x: 60, y: 750 }).perform();
+    // The screensaver ignores motion only for the 2 s grace period after its
+    // launch. Launch it and move in one action sequence, so that WebDriver
+    // round trips on a slow runner cannot push the motion past that period,
+    // then wait the period out, so that the resize and the click always come
+    // after it.
+    const resized = { width: 1280, height: 800 };
+    const before = await centerOf(START);
+    const height = await browser.execute(() => innerHeight);
+    // The taskbar keeps to the bottom, so the resize moves Start up by the
+    // height it takes away. Rest the pointer there during the grace period:
+    // a move after it would dismiss the screensaver, and the click that
+    // followed would then be valid input for Start.
+    const start = { x: before.x, y: before.y - (height - resized.height) };
+    await browser
+      .action("pointer")
+      .move({ x: 40, y: 760 })
+      .down({ button: 2 })
+      .up({ button: 2 })
+      .perform();
+    await $(".menu").$("button=Start Screensaver").waitForDisplayed();
+    const launch = await centerOf(".menu button", "Start Screensaver");
+    await browser
+      .action("pointer")
+      .move({ origin: "viewport", ...launch })
+      .down()
+      .up()
+      .pause(300)
+      .move({ origin: "viewport", x: launch.x + 20, y: launch.y - 10 })
+      .pause(100)
+      .move({ origin: "viewport", ...start })
+      .perform();
     await expect(canvas()).toBeDisplayed();
-    await browser.setViewport({ width: 1280, height: 800 });
+    await expect($(".menu")).not.toBeExisting();
+    await browser.pause(2100);
+    await browser.setViewport(resized);
     await browser.waitUntil(async () => {
       const pixels = await screensaverPixels();
       return (
@@ -116,24 +167,7 @@ describe("desktop screensavers", () => {
         pixels.height === pixels.viewport.height
       );
     });
-    const position = await browser.execute(() => {
-      const start = document.querySelector(
-        ".desktop-taskbar button[aria-label='Menu']",
-      );
-      if (!start) throw new Error("Missing Start button");
-      const bounds = start.getBoundingClientRect();
-      return {
-        x: Math.round(bounds.x + bounds.width / 2),
-        y: Math.round(bounds.y + bounds.height / 2),
-      };
-    });
-    await browser
-      .action("pointer")
-      .move({ origin: "viewport", ...position })
-      .perform();
-    // Keep the pointer above Start, then dismiss with a click, not a preceding
-    // move: a later independent click after movement dismissal is valid input.
-    await browser.pause(2100);
+    expect(await centerOf(START)).toEqual(start);
     await browser.action("pointer").down().up().perform();
     await expect(canvas()).not.toBeExisting();
     await expect($(".menu")).not.toBeExisting();
