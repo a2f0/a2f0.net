@@ -13,6 +13,7 @@ import {
 
 import { AsciiDisplay } from "./ascii/display";
 import { Etcher } from "./etch/etcher";
+import { MODES, type Mode } from "./mode";
 import { Rain } from "./rain/rain";
 import { mountSite } from "./site";
 
@@ -48,11 +49,19 @@ const render = (): HTMLElement => {
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 20));
 
-const asciiPressed = (container: HTMLElement) =>
-  container.querySelector(".view-toggle")?.getAttribute("aria-pressed");
+// The mode whose toolbar button is pressed; only one ever is.
+const pressed = (container: HTMLElement) => {
+  const modes = MODES.filter(
+    (mode) =>
+      container.querySelector(`.${mode}-mode`)?.getAttribute("aria-pressed") ===
+      "true",
+  );
+  if (modes.length !== 1) throw new Error(`Pressed: ${modes.join(", ")}`);
+  return modes[0];
+};
 
-const pressAscii = (container: HTMLElement) =>
-  container.querySelector<HTMLButtonElement>(".view-toggle")?.click();
+const choose = (container: HTMLElement, mode: Mode) =>
+  container.querySelector<HTMLButtonElement>(`.${mode}-mode`)?.click();
 
 test("falls back to the SVG when the artwork cannot load", async () => {
   const container = render();
@@ -61,9 +70,7 @@ test("falls back to the SVG when the artwork cannot load", async () => {
   const stage = container.querySelector<HTMLElement>(".stage");
   expect(stage?.dataset.ready).toBe("");
   expect(stage?.dataset.view).toBe("svg");
-  expect(
-    container.querySelector(".view-toggle")?.getAttribute("aria-pressed"),
-  ).toBe("false");
+  expect(pressed(container)).toBe("svg");
   expect(errorSpy).toHaveBeenCalled();
   unmount();
 });
@@ -71,24 +78,33 @@ test("falls back to the SVG when the artwork cannot load", async () => {
 test("ignores its controls once unmounted", async () => {
   const container = render();
   const unmount = mountSite(container);
-  pressAscii(container);
-  expect(asciiPressed(container)).toBe("false");
+  choose(container, "svg");
+  expect(pressed(container)).toBe("svg");
   unmount();
-  pressAscii(container);
-  expect(asciiPressed(container)).toBe("false");
+  choose(container, "rain");
+  expect(pressed(container)).toBe("svg");
   await settled();
 });
 
 test("handles each control once when mounted again", async () => {
-  const container = render();
-  mountSite(container)();
-  const unmount = mountSite(container);
-  pressAscii(container);
-  expect(asciiPressed(container)).toBe("false");
-  pressAscii(container);
-  expect(asciiPressed(container)).toBe("true");
-  unmount();
-  await settled();
+  // Each mode button stops the animations once before showing its mode.
+  const stop = spyOn(Rain.prototype, "stop");
+  try {
+    const container = render();
+    mountSite(container)();
+    const unmount = mountSite(container);
+    stop.mockClear();
+    choose(container, "svg");
+    expect(pressed(container)).toBe("svg");
+    expect(stop).toHaveBeenCalledTimes(1);
+    choose(container, "ascii");
+    expect(pressed(container)).toBe("ascii");
+    expect(stop).toHaveBeenCalledTimes(2);
+    unmount();
+    await settled();
+  } finally {
+    stop.mockRestore();
+  }
 });
 
 test("leaves the markup alone when unmounted during the first render", async () => {
@@ -99,9 +115,7 @@ test("leaves the markup alone when unmounted during the first render", async () 
   const stage = container.querySelector<HTMLElement>(".stage");
   // Unmounted, the failed render neither falls back to the SVG nor reveals it.
   expect(stage?.dataset.ready).toBeUndefined();
-  expect(
-    container.querySelector(".view-toggle")?.getAttribute("aria-pressed"),
-  ).toBe("true");
+  expect(pressed(container)).toBe("ascii");
   expect(errorSpy).not.toHaveBeenCalled();
 });
 
@@ -190,5 +204,175 @@ test("keeps Stop showing for an animation restarted as the last one stops", asyn
   } finally {
     for (const stub of stubs) stub.mockRestore();
     if (playing) Object.defineProperty(Etcher.prototype, "playing", playing);
+  }
+});
+
+// Renders the ASCII at once, and stands a rain in that runs until stopped,
+// counting the times it starts.
+const stubAsciiAndRain = () => {
+  let running = false;
+  let settle: () => void = () => undefined;
+  const playing = Object.getOwnPropertyDescriptor(Rain.prototype, "playing");
+  Object.defineProperty(Rain.prototype, "playing", {
+    configurable: true,
+    get: () => running,
+  });
+  const play = spyOn(Rain.prototype, "play").mockImplementation(() => {
+    running = true;
+    return new Promise((resolve) => {
+      settle = resolve;
+    });
+  });
+  const stubs = [
+    spyOn(AsciiDisplay.prototype, "draw").mockResolvedValue(undefined),
+    play,
+    spyOn(Rain.prototype, "stop").mockImplementation(() => {
+      running = false;
+      settle();
+    }),
+  ];
+  return {
+    play,
+    running: () => running,
+    restore: () => {
+      for (const stub of stubs) stub.mockRestore();
+      if (playing) Object.defineProperty(Rain.prototype, "playing", playing);
+    },
+  };
+};
+
+const site = (container: HTMLElement) => {
+  const stage = container.querySelector<HTMLElement>(".stage");
+  const play = container.querySelector<HTMLButtonElement>(".play-toggle");
+  if (!stage || !play) throw new Error("Missing the stage or play button");
+  return {
+    view: stage.dataset.view,
+    mode: pressed(container),
+    play: {
+      label: play.getAttribute("aria-label"),
+      disabled: play.disabled,
+      playing: play.dataset.playing !== undefined,
+    },
+  };
+};
+
+const clickArt = (container: HTMLElement) =>
+  container.querySelector<HTMLElement>(".stage")?.click();
+
+test("steps from the ASCII to the SVG to the rain and back on each click", async () => {
+  const stub = stubAsciiAndRain();
+  try {
+    const container = render();
+    const unmount = mountSite(container);
+    await settled();
+    // The static ASCII has nothing to play.
+    expect(site(container)).toEqual({
+      view: "ascii",
+      mode: "ascii",
+      play: { label: "Play animation", disabled: true, playing: false },
+    });
+
+    clickArt(container);
+    await settled();
+    expect(site(container)).toEqual({
+      view: "svg",
+      mode: "svg",
+      play: {
+        label: "Play etching animation",
+        disabled: false,
+        playing: false,
+      },
+    });
+    expect(stub.play).not.toHaveBeenCalled();
+
+    // The rain writes the ASCII as its mode opens.
+    clickArt(container);
+    await settled();
+    expect(site(container)).toEqual({
+      view: "ascii",
+      mode: "rain",
+      play: {
+        label: "Stop matrix rain animation",
+        disabled: false,
+        playing: true,
+      },
+    });
+    expect(stub.play).toHaveBeenCalledTimes(1);
+
+    // A click while it rains ends the rain and moves on.
+    clickArt(container);
+    await settled();
+    expect(stub.running()).toBe(false);
+    expect(site(container)).toEqual({
+      view: "ascii",
+      mode: "ascii",
+      play: { label: "Play animation", disabled: true, playing: false },
+    });
+    expect(stub.play).toHaveBeenCalledTimes(1);
+    unmount();
+  } finally {
+    stub.restore();
+  }
+});
+
+test("rains again when the rain mode is chosen again", async () => {
+  const stub = stubAsciiAndRain();
+  try {
+    const container = render();
+    const unmount = mountSite(container);
+    await settled();
+    choose(container, "rain");
+    await settled();
+    expect(stub.play).toHaveBeenCalledTimes(1);
+
+    // Again while it rains, and again once it has stopped.
+    choose(container, "rain");
+    await settled();
+    expect(stub.play).toHaveBeenCalledTimes(2);
+    expect(site(container).play.playing).toBe(true);
+    container.querySelector<HTMLButtonElement>(".play-toggle")?.click();
+    await settled();
+    expect(stub.running()).toBe(false);
+    expect(site(container).play).toEqual({
+      label: "Play matrix rain animation",
+      disabled: false,
+      playing: false,
+    });
+    choose(container, "rain");
+    await settled();
+    expect(stub.play).toHaveBeenCalledTimes(3);
+    expect(site(container).mode).toBe("rain");
+    expect(site(container).play.playing).toBe(true);
+
+    // Choosing another mode ends the rain.
+    choose(container, "svg");
+    await settled();
+    expect(stub.running()).toBe(false);
+    expect(site(container)).toMatchObject({ view: "svg", mode: "svg" });
+    unmount();
+  } finally {
+    stub.restore();
+  }
+});
+
+test("plays the rain again from the play button in the rain mode", async () => {
+  const stub = stubAsciiAndRain();
+  try {
+    const container = render();
+    const unmount = mountSite(container);
+    await settled();
+    choose(container, "rain");
+    await settled();
+    const play = container.querySelector<HTMLButtonElement>(".play-toggle");
+    play?.click();
+    await settled();
+    expect(stub.running()).toBe(false);
+    play?.click();
+    await settled();
+    expect(stub.play).toHaveBeenCalledTimes(2);
+    expect(site(container).play.label).toBe("Stop matrix rain animation");
+    unmount();
+  } finally {
+    stub.restore();
   }
 });

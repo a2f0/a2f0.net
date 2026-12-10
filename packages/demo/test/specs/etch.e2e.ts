@@ -18,7 +18,7 @@ const stage = () => $(".stage");
 const openSvg = async () => {
   await browser.url("/");
   await expect(stage()).toHaveAttribute("data-view", "ascii");
-  await $(".view-toggle").click();
+  await $(".svg-mode").click();
   await expect(stage()).toHaveAttribute("data-view", "svg");
 };
 
@@ -136,7 +136,9 @@ describe("Laser etching", () => {
   it("loads the finished artwork without etching", async () => {
     await browser.url("/");
     await expect(play()).toBeDisplayed();
-    await settled("Play code rain animation");
+    // The static ASCII has nothing to play.
+    await settled("Play animation");
+    await expect(play()).toBeDisabled();
   });
 
   it("traces the strokes, then fills each unit with its paint", async () => {
@@ -406,7 +408,7 @@ describe("Laser etching", () => {
       // The slow fetch holds up the ASCII too, so choosing the SVG before
       // it renders keeps the page from ever leaving the SVG.
       await browser.url("/");
-      await $(".view-toggle").click();
+      await $(".svg-mode").click();
       await expect(stage()).toHaveAttribute("data-view", "svg");
       await play().click();
       await expect(play()).toHaveAttribute(
@@ -446,8 +448,8 @@ describe("Laser etching", () => {
     await openSvg();
     await play().click();
     await expect(stage()).toHaveAttribute("data-etching");
-    await $(".view-toggle").click();
-    await settled("Play code rain animation");
+    await $(".ascii-mode").click();
+    await settled("Play animation");
     await expect(stage()).toHaveAttribute("data-view", "ascii");
   });
 });

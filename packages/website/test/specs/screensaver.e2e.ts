@@ -142,6 +142,38 @@ describe("desktop screensavers", () => {
     ).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("loops the Matrix Rain choice in grayscale", async () => {
+    await $(".desktop-taskbar button[aria-label='Menu']").click();
+    await $(".menu").$("button=Display Properties").click();
+    const rain = $(".display-properties-window").$("label=Matrix Rain");
+    await rain.scrollIntoView();
+    await rain.click();
+    expect(await rain.$("input").isSelected()).toBe(true);
+    expect(
+      await browser.execute(() => localStorage.getItem("website.screensaver")),
+    ).toBe("matrix-rain");
+
+    await startFromDesktop();
+    await expect($("canvas.matrix-rain-screensaver")).toBeDisplayed();
+    await expect($("canvas.laser-screensaver")).not.toBeExisting();
+    const first = await screensaverPixels();
+    expect(first.lit).toBeGreaterThan(0);
+    expect(first.colored).toBe(0);
+    expect(first.covers).toBe(true);
+    // Still falling after the demo's own rain, which lasts eight seconds,
+    // would have ended.
+    await browser.pause(9000);
+    const later = await screensaverPixels();
+    expect(later.lit).toBeGreaterThan(0);
+    expect(later.colored).toBe(0);
+    await browser.waitUntil(
+      async () => (await screensaverPixels()).checksum !== later.checksum,
+      { timeoutMsg: "the rain stopped falling" },
+    );
+    await browser.keys("Escape");
+    await expect(canvas()).not.toBeExisting();
+  });
+
   it("persists the Galaxy choice and starts it from both desktop and taskbar", async () => {
     const start = () => $(".desktop-taskbar button[aria-label='Menu']");
     await start().click();

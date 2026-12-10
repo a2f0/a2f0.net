@@ -96,8 +96,13 @@ export const waitForResumeFit = () =>
 export const siteState = () =>
   browser.execute(() => {
     const root = document.querySelector(".ascii-art-window")?.shadowRoot;
+    const chosen = root?.querySelector(".mode[aria-pressed='true']");
     return {
       view: root?.querySelector(".stage")?.getAttribute("data-view"),
+      mode: ["ascii", "svg", "rain"].find((mode) =>
+        chosen?.classList.contains(`${mode}-mode`),
+      ),
+      raining: root?.querySelector(".stage")?.hasAttribute("data-raining"),
       ascii: root?.querySelector(".ascii")?.textContent,
     };
   });

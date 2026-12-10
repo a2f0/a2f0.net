@@ -3,6 +3,7 @@ import { $, browser, expect } from "@wdio/globals";
 import { drawAt, freezeClock } from "../clock";
 
 const play = () => $(".play-toggle");
+const rainMode = () => $(".rain-mode");
 const stage = () => $(".stage");
 
 const art = () =>
@@ -12,6 +13,13 @@ const art = () =>
 const ink = (text: string) => text.replace(/\s/g, "").length;
 // The art's rows; the text ends with a newline.
 const lines = (text: string) => text.split("\n").filter(Boolean);
+
+const lensRadius = () =>
+  browser.execute(() =>
+    window
+      .getComputedStyle(document.querySelector(".stage") as Element)
+      .getPropertyValue("--lens"),
+  );
 
 // Loads the page, which opens on the ASCII, giving the finished art.
 const openAscii = async () => {
@@ -48,23 +56,24 @@ const rainCanvas = () =>
     return { top, bottom, colored, total };
   });
 
-describe("Code rain", () => {
+describe("Matrix rain", () => {
   beforeEach(async () => {
     await browser.url("about:blank");
   });
 
-  it("writes the ASCII art with falling code instead of etching", async () => {
+  it("writes the ASCII art with falling code when its mode is chosen", async () => {
     const finished = await openAscii();
-    await expect(play()).toHaveAttribute(
-      "aria-label",
-      "Play code rain animation",
-    );
-    await play().click();
+    // The static ASCII has nothing to play.
+    await expect(play()).toHaveAttribute("aria-label", "Play animation");
+    await expect(play()).toBeDisabled();
+    await rainMode().click();
     await expect(stage()).toHaveAttribute("data-raining");
+    await expect(rainMode()).toHaveAttribute("aria-pressed", "true");
     await expect(play()).toHaveAttribute(
       "aria-label",
-      "Stop code rain animation",
+      "Stop matrix rain animation",
     );
+    await expect(play()).toBeEnabled();
     await expect(stage()).toHaveAttribute("data-view", "ascii");
     await expect($(".etch-lines")).not.toBeExisting();
 
@@ -78,10 +87,35 @@ describe("Code rain", () => {
       timeout: 12000,
       timeoutMsg: "the rain never finished",
     });
+    // The art stays once written, in the rain mode.
     await settled(finished);
+    await expect(rainMode()).toHaveAttribute("aria-pressed", "true");
     await expect(play()).toHaveAttribute(
       "aria-label",
-      "Play code rain animation",
+      "Play matrix rain animation",
+    );
+  });
+
+  it("rains again when its mode is chosen again", async () => {
+    const finished = await openAscii();
+    await rainMode().click();
+    await browser.waitUntil(async () => ink(await art()) > 0, {
+      timeoutMsg: "the rain never wrote any art",
+    });
+    // Chosen again while it rains, the rain starts over on a blank art.
+    await rainMode().click();
+    await expect(stage()).toHaveAttribute("data-raining");
+    await browser.waitUntil(async () => ink(await art()) === 0, {
+      timeoutMsg: "the rain did not start over",
+    });
+    await play().click();
+    await settled(finished);
+    // And chosen again once it has stopped.
+    await rainMode().click();
+    await expect(stage()).toHaveAttribute("data-raining");
+    await expect(play()).toHaveAttribute(
+      "aria-label",
+      "Stop matrix rain animation",
     );
   });
 
@@ -89,7 +123,7 @@ describe("Code rain", () => {
     const clock = await freezeClock();
     try {
       await openAscii();
-      await play().click();
+      await rainMode().click();
       await drawAt(300);
       const { top, bottom } = await rainCanvas();
       expect(top).toBeGreaterThan(0);
@@ -104,7 +138,7 @@ describe("Code rain", () => {
     const clock = await freezeClock();
     try {
       await openAscii();
-      await play().click();
+      await rainMode().click();
       await drawAt(3000);
       const { page, rain, above, below } = await browser.execute(() => {
         const canvas = document.querySelector<HTMLCanvasElement>(".rain");
@@ -146,7 +180,7 @@ describe("Code rain", () => {
     const clock = await freezeClock();
     try {
       const finished = lines(await openAscii());
-      await play().click();
+      await rainMode().click();
       for (const time of [3000, 4500, 6000]) {
         await drawAt(time);
         const shown = lines(await art());
@@ -176,7 +210,7 @@ describe("Code rain", () => {
     const clock = await freezeClock();
     try {
       await openAscii();
-      await play().click();
+      await rainMode().click();
       for (const time of [1000, 3000, 5000]) {
         await drawAt(time);
         const first = await rainCanvas();
@@ -193,19 +227,23 @@ describe("Code rain", () => {
 
   it("stops at once when stop is pressed", async () => {
     const finished = await openAscii();
-    await play().click();
+    await rainMode().click();
     await expect($(".rain")).toBeExisting();
     await play().click();
     await settled(finished);
     await expect(play()).toHaveAttribute(
       "aria-label",
-      "Play code rain animation",
+      "Play matrix rain animation",
     );
+    // A click steps on to the same ASCII, so the lens has nothing to show.
+    await stage().moveTo({ xOffset: -300, yOffset: -40 });
+    await browser.pause(300);
+    expect(await lensRadius()).toBe("0px");
   });
 
   it("leaves the art whole before stop returns", async () => {
     const finished = await openAscii();
-    await play().click();
+    await rainMode().click();
     await expect($(".rain")).toBeExisting();
     // Stop and look in the same turn, so nothing can tidy up in between.
     const stopped = await browser.execute(() => {
@@ -223,9 +261,9 @@ describe("Code rain", () => {
 
   it("stops the rain when the SVG view is chosen", async () => {
     const finished = await openAscii();
-    await play().click();
+    await rainMode().click();
     await expect(stage()).toHaveAttribute("data-raining");
-    await $(".view-toggle").click();
+    await $(".svg-mode").click();
     await settled(finished);
     await expect(stage()).toHaveAttribute("data-view", "svg");
     await expect(play()).toHaveAttribute(
@@ -234,20 +272,18 @@ describe("Code rain", () => {
     );
   });
 
-  it("keeps the lens shut and ignores clicks on the art while raining", async () => {
-    await openAscii();
-    await play().click();
+  it("ends the rain and moves on to the static ASCII when the art is clicked", async () => {
+    const finished = await openAscii();
+    await rainMode().click();
     await stage().moveTo({ xOffset: -300, yOffset: -40 });
-    await stage().click({ x: -300, y: -40 });
     await expect(stage()).toHaveAttribute("data-raining");
+    // The lens stays shut while it rains.
+    expect(await lensRadius()).toBe("0px");
+    await stage().click({ x: -300, y: -40 });
+    await settled(finished);
     await expect(stage()).toHaveAttribute("data-view", "ascii");
-    expect(
-      await browser.execute(() =>
-        window
-          .getComputedStyle(document.querySelector(".stage") as Element)
-          .getPropertyValue("--lens"),
-      ),
-    ).toBe("0px");
+    await expect($(".ascii-mode")).toHaveAttribute("aria-pressed", "true");
+    await expect(play()).toBeDisabled();
   });
 
   it("ends the rain when a new width renders the art afresh", async () => {
@@ -261,7 +297,7 @@ describe("Code rain", () => {
     try {
       await openAscii();
       expect(await columns()).toBe("200");
-      await play().click();
+      await rainMode().click();
       await expect(stage()).toHaveAttribute("data-raining");
       await browser.setWindowSize(900, height);
       await expect($(".rain")).not.toBeExisting();
@@ -280,7 +316,7 @@ describe("Code rain", () => {
     const { width, height } = await browser.getWindowSize();
     try {
       const finished = await openAscii();
-      await play().click();
+      await rainMode().click();
       await expect(stage()).toHaveAttribute("data-raining");
       // The same width keeps the art as it is, so only the page changes.
       await browser.setWindowSize(width, height - 200);

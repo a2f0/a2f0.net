@@ -1,12 +1,13 @@
+import { MODES, type Mode } from "@a2f0/demo/src/mode";
 import { useCallback, useEffect, useState } from "react";
 
 /** The state of the site's toolbar, as its buttons announce it. */
 export interface SiteControlsState {
-  ascii: boolean;
-  play: { label: string; playing: boolean };
+  mode: Mode;
+  play: { label: string; playing: boolean; disabled: boolean };
 }
 
-export type SiteControl = ".play-toggle" | ".view-toggle";
+export type SiteControl = ".play-toggle" | `.${Mode}-mode`;
 
 /**
  * Follows the site's own toolbar, which `mountSite` drives, so the window's
@@ -20,21 +21,32 @@ export function useSiteControls(root: ShadowRoot | null) {
   useEffect(() => {
     const toolbar = root?.querySelector(".toolbar");
     if (!toolbar) return;
-    const attribute = (control: SiteControl, name: string) =>
-      toolbar.querySelector(control)?.getAttribute(name) ?? null;
-    const read = () =>
+    const button = (control: SiteControl) => toolbar.querySelector(control);
+    const read = () => {
+      const play = button(".play-toggle");
       setState({
-        ascii: attribute(".view-toggle", "aria-pressed") === "true",
+        mode:
+          MODES.find(
+            (mode) =>
+              button(`.${mode}-mode`)?.getAttribute("aria-pressed") === "true",
+          ) ?? "ascii",
         play: {
-          label: attribute(".play-toggle", "aria-label") ?? "Play animation",
-          playing: attribute(".play-toggle", "data-playing") !== null,
+          label: play?.getAttribute("aria-label") ?? "Play animation",
+          playing: play?.hasAttribute("data-playing") ?? false,
+          disabled: play?.hasAttribute("disabled") ?? false,
         },
       });
+    };
     read();
     const observer = new MutationObserver(read);
     observer.observe(toolbar, {
       attributes: true,
-      attributeFilter: ["aria-label", "aria-pressed", "data-playing"],
+      attributeFilter: [
+        "aria-label",
+        "aria-pressed",
+        "data-playing",
+        "disabled",
+      ],
       subtree: true,
     });
     return () => observer.disconnect();

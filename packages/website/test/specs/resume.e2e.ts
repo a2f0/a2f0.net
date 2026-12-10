@@ -56,7 +56,7 @@ describe("Website resume window", () => {
 
     await taskbar("Demo").click();
     await asciiArtWindow().$("button=View").click();
-    await asciiArtWindow().$("button*=ASCII View").click();
+    await asciiArtWindow().$("button*=SVG View").click();
     await browser.waitUntil(async () => (await siteState()).view === "svg", {
       timeoutMsg: "the window menu did not update the artwork controls",
     });

@@ -314,7 +314,7 @@ describe("Website Display Properties", () => {
         expect(app.left).toBe(above.left);
         expect(app.top).toBeGreaterThan(above.top);
       }
-      expect(layout.screensavers).toEqual(["Lasers", "Galaxy"]);
+      expect(layout.screensavers).toEqual(["Lasers", "Galaxy", "Matrix Rain"]);
       expect(layout.scrollTop).toBe(0);
       expect(layout.clipped).toEqual([]);
       expect(layout.scrollHeight).toBeLessThanOrEqual(layout.clientHeight);
@@ -549,7 +549,7 @@ describe("Website Display Properties", () => {
       );
       expect((await displayLayout()).clipped).not.toContain(label);
     }
-    for (const label of ["Lasers", "Galaxy"]) {
+    for (const label of ["Lasers", "Galaxy", "Matrix Rain"]) {
       const choice = displayWindow().$(`label=${label}`);
       await choice.scrollIntoView();
       await choice.click();
