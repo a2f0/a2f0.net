@@ -19,8 +19,11 @@ import {
 } from "../../components/wallpapers";
 import type { MiniAppProps } from "../types";
 
-// Room for the gallery, tray and Start menu switches, screensaver and reset.
-const DISPLAY_PROPERTIES_SIZE = { width: 420, height: 730 };
+// Room for the gallery, the tray switches, the Start menu's switches stacked
+// in one column as in the Tearleads app, the screensaver, and reset. A desktop
+// shorter than that, such as 1440x900's, clamps the window and scrolls the
+// rest.
+const DISPLAY_PROPERTIES_SIZE = { width: 420, height: 790 };
 
 // Forgets the visitor's choices, so a later change to the defaults reaches
 // them as it does a new visitor. Storage that is unavailable or throws holds

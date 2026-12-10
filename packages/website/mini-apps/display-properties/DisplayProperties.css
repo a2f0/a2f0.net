@@ -26,16 +26,6 @@
   outline-offset: 2px;
 }
 
-/* The Start menu's switches in two columns where the window has room, as
-   they were before the shared list became one narrow column, so the whole
-   window still fits a 1440x900 desktop without scrolling. Each column stays
-   narrow enough that a switch sits near its name. */
-.display-properties-window .display-properties-menu-apps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  max-width: none;
-}
-
 .display-properties-screensaver {
   display: flex;
   gap: var(--space-md);
