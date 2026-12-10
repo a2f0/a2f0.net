@@ -82,6 +82,19 @@ test("restores the artwork the moment it is stopped", async () => {
   await playing;
 });
 
+test("stops playing the moment it is stopped while the artwork loads", async () => {
+  const stage = document.createElement("div");
+  const art = document.createElement("img");
+  stage.append(art);
+  const etcher = new Etcher(stage, art, () => new Promise(() => undefined));
+  const loading = etcher.play();
+  expect(etcher.playing).toBe(true);
+  etcher.stop();
+  expect(etcher.playing).toBe(false);
+  await loading;
+  expect(etcher.playing).toBe(false);
+});
+
 test("stays stopped when stopped as it starts with the artwork loaded", async () => {
   const { art, etcher, stage } = setup();
   // The first play loads the artwork; stopping wins while it loads.

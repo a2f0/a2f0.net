@@ -100,12 +100,15 @@ export class Etcher {
   /** Plays the etching, resolving once it finishes or is stopped. */
   async play(): Promise<void> {
     if (this.playing) return;
-    // Stopping settles play() at once, even while the artwork is loading.
+    // Stopping settles play() at once, even while the artwork is loading, and
+    // the etching stops playing before stop() returns, so another animation
+    // can start straight away.
     let stopping = false;
     let stopLoading: () => void = () => undefined;
     const stopped = new Promise<undefined>((resolve) => {
       stopLoading = () => {
         stopping = true;
+        if (this.#stop === stopLoading) this.#stop = undefined;
         resolve(undefined);
       };
     });

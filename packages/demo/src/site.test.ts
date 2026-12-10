@@ -223,8 +223,11 @@ const stubAsciiAndRain = () => {
       settle = resolve;
     });
   });
+  const draw = spyOn(AsciiDisplay.prototype, "draw").mockResolvedValue(
+    undefined,
+  );
   const stubs = [
-    spyOn(AsciiDisplay.prototype, "draw").mockResolvedValue(undefined),
+    draw,
     play,
     spyOn(Rain.prototype, "stop").mockImplementation(() => {
       running = false;
@@ -232,6 +235,7 @@ const stubAsciiAndRain = () => {
     }),
   ];
   return {
+    draw,
     play,
     running: () => running,
     restore: () => {
@@ -371,6 +375,92 @@ test("plays the rain again from the play button in the rain mode", async () => {
     await settled();
     expect(stub.play).toHaveBeenCalledTimes(2);
     expect(site(container).play.label).toBe("Stop matrix rain animation");
+    unmount();
+  } finally {
+    stub.restore();
+  }
+});
+
+test("starts the rain when chosen while the etching loads", async () => {
+  const stub = stubAsciiAndRain();
+  // The etching waits on the artwork, which never arrives.
+  fetchSpy.mockReturnValue(new Promise<Response>(() => undefined));
+  try {
+    const container = render();
+    const unmount = mountSite(container);
+    await settled();
+    choose(container, "svg");
+    await settled();
+    container.querySelector<HTMLButtonElement>(".play-toggle")?.click();
+    expect(site(container).play).toMatchObject({
+      label: "Stop etching animation",
+      playing: true,
+    });
+    choose(container, "rain");
+    await settled();
+    expect(stub.play).toHaveBeenCalledTimes(1);
+    expect(site(container)).toMatchObject({
+      view: "ascii",
+      mode: "rain",
+      play: { label: "Stop matrix rain animation", playing: true },
+    });
+    unmount();
+  } finally {
+    stub.restore();
+  }
+});
+
+test("finishes only the latest request when an earlier one resumes first", async () => {
+  const stub = stubAsciiAndRain();
+  try {
+    const container = render();
+    const unmount = mountSite(container);
+    await settled();
+    choose(container, "svg");
+    await settled();
+    // The ASCII renders afresh for the requests below, all at once.
+    const rendering = Promise.withResolvers<void>();
+    stub.draw.mockReturnValue(rendering.promise);
+    // A click asks for the rain with a flood, then the toolbar asks for the
+    // SVG and the rain again before the ASCII is ready.
+    clickArt(container);
+    choose(container, "svg");
+    choose(container, "rain");
+    rendering.resolve();
+    await settled();
+    expect(site(container)).toMatchObject({ view: "ascii", mode: "rain" });
+    expect(stub.play).toHaveBeenCalledTimes(1);
+    // The toolbar's rain shows at once: the click's flood never aims.
+    const stage = container.querySelector<HTMLElement>(".stage");
+    expect(stage?.style.getPropertyValue("--x")).toBe("");
+    unmount();
+  } finally {
+    stub.restore();
+  }
+});
+
+test("leaves a later choice alone when an earlier render fails", async () => {
+  const stub = stubAsciiAndRain();
+  try {
+    const container = render();
+    const unmount = mountSite(container);
+    await settled();
+    const rendering = Promise.withResolvers<void>();
+    stub.draw.mockReturnValue(rendering.promise);
+    // The rain waits on a render that fails after the SVG is chosen; the SVG
+    // stays, chosen once, rather than chosen again by the failed request.
+    choose(container, "rain");
+    const show = spyOn(
+      container.querySelector(".svg-mode") as HTMLElement,
+      "setAttribute",
+    );
+    choose(container, "svg");
+    const chosen = show.mock.calls.length;
+    rendering.reject(new Error("offline"));
+    await settled();
+    expect(site(container)).toMatchObject({ view: "svg", mode: "svg" });
+    expect(show.mock.calls.length).toBe(chosen);
+    expect(stub.play).not.toHaveBeenCalled();
     unmount();
   } finally {
     stub.restore();

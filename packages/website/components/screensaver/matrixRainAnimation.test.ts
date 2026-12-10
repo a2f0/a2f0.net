@@ -23,7 +23,8 @@ let originalScale: PropertyDescriptor | undefined;
 let glyphs: { text: string; x: number; y: number; alpha: number }[];
 let fills: string[];
 const transform = mock();
-const fillRect = mock();
+// Each frame starts by clearing the canvas.
+const clearRect = mock();
 
 registerHappyDom();
 
@@ -45,7 +46,7 @@ beforeEach(() => {
   glyphs = [];
   fills = [];
   transform.mockClear();
-  fillRect.mockClear();
+  clearRect.mockClear();
   const context = {
     fillStyle: "",
     globalAlpha: 1,
@@ -53,9 +54,9 @@ beforeEach(() => {
     textAlign: "",
     textBaseline: "",
     fillRect(...args: number[]) {
-      fills.push(this.fillStyle);
-      fillRect(...args);
+      throw new Error(`The canvas stays transparent, but filled ${args}`);
     },
+    clearRect,
     setTransform: transform,
     save: mock(),
     restore: mock(),
@@ -134,6 +135,38 @@ test("fills every column, already falling, inside the screen", () => {
   }
 });
 
+test("a screen with no rows or columns has no rain", () => {
+  for (const [columns, rows] of [
+    [10, 0],
+    [0, 10],
+    [0, 0],
+  ]) {
+    const field = createRainField(columns, rows, seeded());
+    expect(field.drops).toEqual([]);
+    advanceRain(field, 1000, seeded());
+    expect(litCells(field, 1000)).toEqual([]);
+  }
+});
+
+test("draws nothing, and nothing undefined, on a screen with no height", () => {
+  const originalHeight = Object.getOwnPropertyDescriptor(window, "innerHeight");
+  Object.defineProperty(window, "innerHeight", {
+    configurable: true,
+    value: 0,
+  });
+  try {
+    stop = startMatrixRainAnimation(canvas, seeded());
+    tick(0);
+    tick(50);
+    expect(glyphs).toEqual([]);
+    expect(frames.size).toBe(1);
+  } finally {
+    if (originalHeight) {
+      Object.defineProperty(window, "innerHeight", originalHeight);
+    } else Reflect.deleteProperty(window, "innerHeight");
+  }
+});
+
 test("each drop falls with its head brightest and its trail fading above", () => {
   const field = createRainField(1, 100, seeded());
   const [{ drop }] = field.drops;
@@ -193,7 +226,9 @@ test("paints grayscale mirrored code at once and keeps it falling", () => {
   });
   stop = startMatrixRainAnimation(canvas, seeded());
   expect(glyphs.length).toBeGreaterThan(0);
-  expect(new Set(fills)).toEqual(new Set(["#000000", "#ffffff"]));
+  // White code on a transparent canvas, over the black backdrop.
+  expect(new Set(fills)).toEqual(new Set(["#ffffff"]));
+  expect(clearRect).toHaveBeenCalled();
   for (const { text, x } of glyphs) {
     expect(CODE).toContain(text);
     // Mirrored: drawn from the right edge, so every column lands on screen.
@@ -219,11 +254,11 @@ test("reduced motion paints still rain and changes do not accumulate frames", ()
   expect(frames.size).toBe(1);
   setReducedMotion(true);
   expect(frames.size).toBe(0);
-  const draws = fillRect.mock.calls.length;
+  const draws = clearRect.mock.calls.length;
   stop();
   setReducedMotion(false);
   expect(frames.size).toBe(0);
-  expect(fillRect.mock.calls.length).toBe(draws);
+  expect(clearRect.mock.calls.length).toBe(draws);
 });
 
 test("refills the screen on resize and DPR changes, then removes listeners", () => {
@@ -251,23 +286,23 @@ test("refills the screen on resize and DPR changes, then removes listeners", () 
   expect(canvas.width).toBe(1440);
   expect(resolution).not.toBe(previousResolution);
   expect(frames.size).toBe(0);
-  const draws = fillRect.mock.calls.length;
+  const draws = clearRect.mock.calls.length;
   previousResolution.dispatchEvent(new Event("change"));
-  expect(fillRect.mock.calls.length).toBe(draws);
+  expect(clearRect.mock.calls.length).toBe(draws);
   stop();
   window.dispatchEvent(new Event("resize"));
   resolution.dispatchEvent(new Event("change"));
-  expect(fillRect.mock.calls.length).toBe(draws);
+  expect(clearRect.mock.calls.length).toBe(draws);
 });
 
 test("an already queued callback cannot restart a disposed animation", () => {
   stop = startMatrixRainAnimation(canvas, seeded());
   const callback = [...frames.values()][0];
-  const draws = fillRect.mock.calls.length;
+  const draws = clearRect.mock.calls.length;
   stop();
   callback?.(100);
   expect(frames.size).toBe(0);
-  expect(fillRect.mock.calls.length).toBe(draws);
+  expect(clearRect.mock.calls.length).toBe(draws);
 });
 
 test("missing canvas support creates neither frames nor listeners", () => {
@@ -276,5 +311,5 @@ test("missing canvas support creates neither frames nor listeners", () => {
   stop = startMatrixRainAnimation(canvas, seeded());
   expect(frames.size).toBe(0);
   expect(addListener).not.toHaveBeenCalled();
-  expect(fillRect).not.toHaveBeenCalled();
+  expect(clearRect).not.toHaveBeenCalled();
 });

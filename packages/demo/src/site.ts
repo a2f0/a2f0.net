@@ -122,7 +122,11 @@ export const mountSite = (container: HTMLElement): (() => void) => {
     }
   };
 
+  // Counts the modes asked for, so only the latest request finishes showing
+  // its mode; a render or flood it overtook leaves the stage to it.
+  let shows = 0;
   const show = async (next: Mode, origin?: Point): Promise<void> => {
+    const request = ++shows;
     choose(next);
     const view = viewOf(next);
     // The SVG waits hidden only while the page opens on the ASCII; choosing
@@ -133,12 +137,13 @@ export const mountSite = (container: HTMLElement): (() => void) => {
     } catch (error) {
       if (!mounted()) return;
       console.error(error);
-      return show("svg");
+      // A later request falls back for itself if it needs the ASCII too.
+      if (request === shows) return show("svg");
+      return;
     }
-    // A later choice wins over a render that was still in flight. A flood
-    // that is already under way shows the mode chosen last once it ends, so it
-    // is left to finish rather than interrupted by a second one.
-    if (!mounted() || mode !== next || flooding) return;
+    // A flood that is already under way shows the mode chosen last once it
+    // ends, so it is left to finish rather than interrupted by a second one.
+    if (!mounted() || request !== shows || flooding) return;
     if (shown() !== view) {
       if (origin) {
         flooding = true;
@@ -146,7 +151,11 @@ export const mountSite = (container: HTMLElement): (() => void) => {
         flooding = false;
         if (!mounted()) return;
         if (!flooded) return settle();
-        if (mode !== next) return show(mode);
+        // A mode chosen during the flood waited for it, and shows now.
+        if (request !== shows) {
+          lens.snap(0);
+          return show(mode);
+        }
       }
       stage.dataset.view = view;
       graffiti.ariaHidden = view === "ascii" ? "true" : null;

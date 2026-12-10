@@ -50,7 +50,8 @@ const plan = (rows: number, random: () => number, after: number): Drop => {
 
 /**
  * Fills every column with drops. The rain is already falling: each first drop
- * may be partway down the screen, so even a still frame shows it.
+ * may be partway down the screen, so even a still frame shows it. A screen
+ * with no rows or columns has no drops.
  */
 export function createRainField(
   columns: number,
@@ -59,6 +60,7 @@ export function createRainField(
   time = 0,
 ): RainField {
   const drops: RainField["drops"] = [];
+  if (rows <= 0) return { columns, rows, drops };
   for (let column = 0; column < columns; column++) {
     for (let lane = 0; lane < LANES; lane++) {
       const drop = plan(rows, random, time);
@@ -117,10 +119,11 @@ export function startMatrixRainAnimation(
   let elapsed = 0;
   let disposed = false;
 
+  // The canvas stays transparent around the code, over a black backdrop, so
+  // its drop shadow glows around each glyph as on the demo.
   const draw = () => {
     context.globalAlpha = 1;
-    context.fillStyle = "#000000";
-    context.fillRect(0, 0, width, height);
+    context.clearRect(0, 0, width, height);
     // The code is mirrored, as in the demo, each glyph flipped in its own
     // cell.
     context.save();
