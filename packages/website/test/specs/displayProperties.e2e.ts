@@ -375,6 +375,32 @@ describe("Website Display Properties", () => {
     await expect($(".menu").$("button=Resume")).toBeDisplayed();
   });
 
+  it("turns on dnbm, which starts hidden, keeps it across a reload, and hides it again on Reset Defaults", async () => {
+    const menu = $(".desktop-taskbar button[aria-label='Menu']");
+    const dnbm = () =>
+      displayWindow().$(".display-properties-menu-apps").$("label=dnbm");
+    await menu.click();
+    await expect($(".menu").$("button=dnbm")).not.toBeExisting();
+    await browser.keys("Escape");
+    await openFittedDisplayProperties();
+    await expect(dnbm().$("input")).not.toBeSelected();
+    await dnbm().click();
+    await expect(dnbm().$("input")).toBeSelected();
+
+    await browser.refresh();
+    await waitForResume();
+    await menu.click();
+    await expect($(".menu").$("button=dnbm")).toBeDisplayed();
+    await expect($(".menu").$("button=dnbm player")).not.toBeExisting();
+    await $(".menu").$("button=Display Properties").click();
+    await expect(dnbm().$("input")).toBeSelected();
+    await displayWindow().$("button=Reset Defaults").click();
+    await expect(dnbm().$("input")).not.toBeSelected();
+    await menu.click();
+    await expect($(".menu").$("button=dnbm")).not.toBeExisting();
+    await expect($(".menu").$("button=Resume")).toBeDisplayed();
+  });
+
   it("keeps Display Properties reachable on every layout with all other apps hidden", async () => {
     await openFittedDisplayProperties();
     const switches = displayWindow().$(".display-properties-menu-apps");

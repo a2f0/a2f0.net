@@ -93,8 +93,9 @@ describe("Website routed shell", () => {
 
   it("fills the routed content pane with the edge-to-edge apps, unscrolled", async () => {
     await browser.setViewport({ width: 1100, height: 800 });
-    await browser.refresh();
+    // Saved before the reload, so the rail lists them from its first render.
     await showInStartMenu("dnbm", "dnbm-player");
+    await browser.refresh();
     await $(
       ".desktop-taskbar-end button[aria-label='Switch to iPad / mobile layout']",
     ).click();
