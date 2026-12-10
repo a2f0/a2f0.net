@@ -158,6 +158,7 @@ export const mountSite = (container: HTMLElement): (() => void) => {
         // the flood was cut short.
         if (request !== shows) {
           lens.snap(0);
+          if (pointer) lens.aim(pointer);
           return show(mode);
         }
         if (!flooded) return settle();
