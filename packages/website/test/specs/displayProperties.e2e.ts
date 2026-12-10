@@ -375,6 +375,32 @@ describe("Website Display Properties", () => {
     await expect($(".menu").$("button=Resume")).toBeDisplayed();
   });
 
+  it("turns on dnbm, which starts hidden, keeps it across a reload, and hides it again on Reset Defaults", async () => {
+    const menu = $(".desktop-taskbar button[aria-label='Menu']");
+    const dnbm = () =>
+      displayWindow().$(".display-properties-menu-apps").$("label=dnbm");
+    await menu.click();
+    await expect($(".menu").$("button=dnbm")).not.toBeExisting();
+    await browser.keys("Escape");
+    await openFittedDisplayProperties();
+    await expect(dnbm().$("input")).not.toBeSelected();
+    await dnbm().click();
+    await expect(dnbm().$("input")).toBeSelected();
+
+    await browser.refresh();
+    await waitForResume();
+    await menu.click();
+    await expect($(".menu").$("button=dnbm")).toBeDisplayed();
+    await expect($(".menu").$("button=dnbm player")).not.toBeExisting();
+    await $(".menu").$("button=Display Properties").click();
+    await expect(dnbm().$("input")).toBeSelected();
+    await displayWindow().$("button=Reset Defaults").click();
+    await expect(dnbm().$("input")).not.toBeSelected();
+    await menu.click();
+    await expect($(".menu").$("button=dnbm")).not.toBeExisting();
+    await expect($(".menu").$("button=Resume")).toBeDisplayed();
+  });
+
   it("keeps Display Properties reachable on every layout with all other apps hidden", async () => {
     await openFittedDisplayProperties();
     const switches = displayWindow().$(".display-properties-menu-apps");
@@ -387,7 +413,17 @@ describe("Website Display Properties", () => {
       "Demo",
       "Resume",
     ]);
-    for (const label of labels) await switches.$(`label=${label}`).click();
+    // dnbm and the dnbm player start off; turn off the rest.
+    const visible = ["Skyline", "Demo", "Resume"];
+    for (const label of labels) {
+      const input = switches.$(`label=${label}`).$("input");
+      if (visible.includes(label)) {
+        await expect(input).toBeSelected();
+        await switches.$(`label=${label}`).click();
+      } else {
+        await expect(input).not.toBeSelected();
+      }
+    }
     await browser.refresh();
     await waitForResume();
     await $(".desktop-taskbar button[aria-label='Menu']").click();
@@ -439,10 +475,9 @@ describe("Website Display Properties", () => {
     const restored = await rail()
       .$$("a[href^='/app/']")
       .map((link) => link.getAttribute("href"));
+    // The defaults leave dnbm and the dnbm player off.
     expect(restored).toEqual([
-      "/app/dnbm",
       "/app/skyline",
-      "/app/dnbm-player",
       "/app/ascii-art",
       "/app/resume",
       "/app/display-properties",
@@ -452,8 +487,11 @@ describe("Website Display Properties", () => {
     await browser.url("/");
     await waitForResume();
     await $(".desktop-taskbar button[aria-label='Menu']").click();
-    for (const label of labels)
-      await expect($(".menu").$(`button=${label}`)).toBeDisplayed();
+    for (const label of labels) {
+      const item = $(".menu").$(`button=${label}`);
+      if (visible.includes(label)) await expect(item).toBeDisplayed();
+      else await expect(item).not.toBeExisting();
+    }
   });
 
   it("fits whole tiles into previews while preserving native desktop tiles", async () => {

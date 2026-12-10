@@ -12,6 +12,7 @@ import {
   playerRegion,
   playerWindow,
   pressInApp,
+  showInStartMenu,
   stubDnbmFilePickers,
   taskbar,
   titleOf,
@@ -85,6 +86,7 @@ describe("Website dnbm windows", () => {
   useDesktop();
 
   it("renders the dnbm player in the page from the same assets, and plays a song", async () => {
+    await showInStartMenu("dnbm-player");
     await openFromStartMenu("dnbm player");
     await browser.waitUntil(
       async () => {
@@ -205,6 +207,7 @@ describe("Website dnbm windows", () => {
   });
 
   it("renders the dnbm sequencer in the page from its copied assets, fitted to its layout", async () => {
+    await showInStartMenu("dnbm");
     await openFromStartMenu("dnbm");
     // The window fits once the sequencer is ready: styled, laid out, and
     // showing its steps.

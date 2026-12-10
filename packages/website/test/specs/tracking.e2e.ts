@@ -3,21 +3,38 @@ import {
   targetsLocalPreview,
 } from "@a2f0/testing/clickTrackingProbe";
 import { $, $$, browser, expect } from "@wdio/globals";
-import { openFromStartMenu } from "../lib/desktop";
+import { openFromStartMenu, showInStartMenu } from "../lib/desktop";
 
 const apps = ["resume", "ascii-art", "skyline", "dnbm", "dnbm-player"];
 
 describe("click tracking boundaries", () => {
+  // The first test turns dnbm and the dnbm player on; start each later test
+  // from the default Start menu. A test can end on a page without the site's
+  // storage, which holds no choice to remove.
+  afterEach(() =>
+    browser.execute(() => {
+      try {
+        for (const key of Object.keys(localStorage)) {
+          if (key.startsWith("website.startMenu."))
+            localStorage.removeItem(key);
+        }
+      } catch {
+        // No storage on this page.
+      }
+    }),
+  );
+
   it("attributes desktop content and chrome without changing the geometry surface", async () => {
     await browser.setViewport({ width: 1440, height: 900 });
     await browser.url("/");
     await browser.execute(() => localStorage.clear());
     await browser.refresh();
     // The desktop opens the skyline and the resume; the start menu opens the
-    // other apps.
+    // other apps, once dnbm and the dnbm player are turned on.
     await browser.waitUntil(
       async () => (await $$("section.window")).length === 2,
     );
+    await showInStartMenu("dnbm", "dnbm-player");
     for (const label of ["dnbm", "dnbm player", "Demo"])
       await openFromStartMenu(label);
     await browser.waitUntil(

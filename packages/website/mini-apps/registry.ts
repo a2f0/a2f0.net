@@ -41,14 +41,19 @@ function miniApp(
  * with its title, icon label, and icon, listed in menu order. The windowed
  * desktop opens the skyline and then the resume on load, so the resume starts
  * in front. The routed shell shows the artwork at the root route on a phone.
+ * dnbm and the dnbm player start hidden from the Start menu and the routed
+ * launcher; a visitor turns them on in Display Properties.
  */
 const MINI_APP_LAUNCHER: LauncherDefinition<MiniAppId> = {
   apps: {
     resume: miniApp("resume", ResumeApp),
     "ascii-art": miniApp("ascii-art", AsciiArtApp),
     skyline: miniApp("skyline", SkylineApp),
-    dnbm: miniApp("dnbm", DnbmApp),
-    "dnbm-player": miniApp("dnbm-player", DnbmPlayerApp),
+    dnbm: { ...miniApp("dnbm", DnbmApp), startMenuVisibility: "hidden" },
+    "dnbm-player": {
+      ...miniApp("dnbm-player", DnbmPlayerApp),
+      startMenuVisibility: "hidden",
+    },
     "display-properties": {
       ...miniApp("display-properties", DisplayPropertiesApp),
       startMenuVisibility: "pinned",
