@@ -114,6 +114,16 @@ const displayLayout = () =>
       trayApps: choices
         .filter((choice) => choice.matches(".display-properties-tray-app"))
         .map((choice) => choice.textContent?.trim()),
+      startMenuApps: choices
+        .filter((choice) => choice.matches(".display-properties-menu-app"))
+        .map((choice) => {
+          const rect = choice.getBoundingClientRect();
+          return {
+            label: choice.textContent?.trim(),
+            left: rect.left,
+            top: rect.top,
+          };
+        }),
       screensavers: choices
         .filter((choice) => choice.closest(".display-properties-screensaver"))
         .map((choice) => choice.textContent?.trim()),
@@ -265,6 +275,9 @@ describe("Website Display Properties", () => {
 
   for (const opening of [1, 2, 3, 4, 5]) {
     it(`shows every wallpaper and theme without scrolling on native opening ${opening}`, async () => {
+      // A desktop with room for the whole fitted window; the 1440x900 test
+      // below covers the shorter desktop that clamps it.
+      await browser.setViewport({ width: 1440, height: 960 });
       await openFittedDisplayProperties();
       const layout = await displayLayout();
       console.log(`native opening ${opening}: ${JSON.stringify(layout)}`);
@@ -272,7 +285,7 @@ describe("Website Display Properties", () => {
       // the generic 900×600 frame would falsely pass visibility alone.
       expect(layout.fittedContent).toEqual({
         width: 420 + layout.scrollbarWidth,
-        height: 730,
+        height: 790,
       });
       expect(layout.wallpapers).toEqual([
         "Flux",
@@ -286,12 +299,52 @@ describe("Website Display Properties", () => {
       ]);
       expect(layout.themes).toEqual(["Graphite", "Paper"]);
       expect(layout.trayApps).toEqual(["Layout Switch", "Theme Switch"]);
+      expect(layout.startMenuApps.map(({ label }) => label)).toEqual([
+        "dnbm",
+        "Skyline",
+        "dnbm player",
+        "Demo",
+        "Resume",
+      ]);
+      // One column, as in the Tearleads app: each switch below the last at
+      // the same left edge.
+      for (const [index, app] of layout.startMenuApps.entries()) {
+        const above = layout.startMenuApps[index - 1];
+        if (!above) continue;
+        expect(app.left).toBe(above.left);
+        expect(app.top).toBeGreaterThan(above.top);
+      }
       expect(layout.screensavers).toEqual(["Lasers", "Galaxy"]);
       expect(layout.scrollTop).toBe(0);
       expect(layout.clipped).toEqual([]);
       expect(layout.scrollHeight).toBeLessThanOrEqual(layout.clientHeight);
     });
   }
+
+  it("shows everything above the Start menu at once on a 1440x900 desktop and scrolls to the rest", async () => {
+    await openFittedDisplayProperties();
+    const initial = await displayLayout();
+    console.log(`1440x900 opening: ${JSON.stringify(initial)}`);
+    expect(initial.scrollTop).toBe(0);
+    expect(initial.scrollHeight).toBeGreaterThan(initial.clientHeight);
+    for (const label of [
+      ...initial.wallpapers,
+      ...initial.themes,
+      ...initial.trayApps,
+    ]) {
+      expect(initial.clipped).not.toContain(label);
+    }
+    await displayWindow().$(".display-properties-reset").scrollIntoView();
+    const end = await displayLayout();
+    expect(end.scrollTop).toBeGreaterThan(0);
+    for (const label of [
+      ...end.startMenuApps.map(({ label }) => label),
+      ...end.screensavers,
+      "Reset Defaults",
+    ]) {
+      expect(end.clipped).not.toContain(label);
+    }
+  });
 
   it("hides and shows an individual app immediately", async () => {
     await openFittedDisplayProperties();
