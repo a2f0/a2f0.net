@@ -61,9 +61,13 @@ export const mountSite = (container: HTMLElement): (() => void) => {
   let flooding = false;
 
   const animating = () => etcher.playing || rain.playing;
+  // The animations stop at once, and so the play button offers to play again
+  // before whatever comes next relabels it.
   const stopAnimating = () => {
     etcher.stop();
     rain.stop();
+    delete play.dataset.playing;
+    labelPlay();
   };
 
   // The lens stays shut while an animation plays over the artwork, and in the
@@ -150,12 +154,13 @@ export const mountSite = (container: HTMLElement): (() => void) => {
         const flooded = await lens.flood(origin);
         flooding = false;
         if (!mounted()) return;
-        if (!flooded) return settle();
-        // A mode chosen during the flood waited for it, and shows now.
+        // A mode chosen during the flood waited for it, and shows now, even if
+        // the flood was cut short.
         if (request !== shows) {
           lens.snap(0);
           return show(mode);
         }
+        if (!flooded) return settle();
       }
       stage.dataset.view = view;
       graffiti.ariaHidden = view === "ascii" ? "true" : null;

@@ -466,3 +466,32 @@ test("leaves a later choice alone when an earlier render fails", async () => {
     stub.restore();
   }
 });
+
+test("offers to play again the moment another mode stops the rain", async () => {
+  const stub = stubAsciiAndRain();
+  try {
+    const container = render();
+    const unmount = mountSite(container);
+    await settled();
+    choose(container, "rain");
+    await settled();
+    expect(site(container).play.playing).toBe(true);
+    // Before the stopped rain settles, the button already reads as the
+    // static ASCII's.
+    choose(container, "ascii");
+    expect(site(container).play).toEqual({
+      label: "Play animation",
+      disabled: true,
+      playing: false,
+    });
+    await settled();
+    expect(site(container).play).toEqual({
+      label: "Play animation",
+      disabled: true,
+      playing: false,
+    });
+    unmount();
+  } finally {
+    stub.restore();
+  }
+});
