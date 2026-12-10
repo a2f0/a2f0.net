@@ -2,6 +2,7 @@ import { $, $$, browser, expect } from "@wdio/globals";
 import {
   resumeTextFills,
   resumeWindow,
+  showInStartMenu,
   skylineWindow,
   stubDnbmFilePickers,
   taskbar,
@@ -93,6 +94,7 @@ describe("Website routed shell", () => {
   it("fills the routed content pane with the edge-to-edge apps, unscrolled", async () => {
     await browser.setViewport({ width: 1100, height: 800 });
     await browser.refresh();
+    await showInStartMenu("dnbm", "dnbm-player");
     await $(
       ".desktop-taskbar-end button[aria-label='Switch to iPad / mobile layout']",
     ).click();

@@ -387,7 +387,17 @@ describe("Website Display Properties", () => {
       "Demo",
       "Resume",
     ]);
-    for (const label of labels) await switches.$(`label=${label}`).click();
+    // dnbm and the dnbm player start off; turn off the rest.
+    const visible = ["Skyline", "Demo", "Resume"];
+    for (const label of labels) {
+      const input = switches.$(`label=${label}`).$("input");
+      if (visible.includes(label)) {
+        await expect(input).toBeSelected();
+        await switches.$(`label=${label}`).click();
+      } else {
+        await expect(input).not.toBeSelected();
+      }
+    }
     await browser.refresh();
     await waitForResume();
     await $(".desktop-taskbar button[aria-label='Menu']").click();
@@ -439,10 +449,9 @@ describe("Website Display Properties", () => {
     const restored = await rail()
       .$$("a[href^='/app/']")
       .map((link) => link.getAttribute("href"));
+    // The defaults leave dnbm and the dnbm player off.
     expect(restored).toEqual([
-      "/app/dnbm",
       "/app/skyline",
-      "/app/dnbm-player",
       "/app/ascii-art",
       "/app/resume",
       "/app/display-properties",
@@ -452,8 +461,11 @@ describe("Website Display Properties", () => {
     await browser.url("/");
     await waitForResume();
     await $(".desktop-taskbar button[aria-label='Menu']").click();
-    for (const label of labels)
-      await expect($(".menu").$(`button=${label}`)).toBeDisplayed();
+    for (const label of labels) {
+      const item = $(".menu").$(`button=${label}`);
+      if (visible.includes(label)) await expect(item).toBeDisplayed();
+      else await expect(item).not.toBeExisting();
+    }
   });
 
   it("fits whole tiles into previews while preserving native desktop tiles", async () => {

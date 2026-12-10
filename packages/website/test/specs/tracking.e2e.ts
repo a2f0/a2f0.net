@@ -3,7 +3,7 @@ import {
   targetsLocalPreview,
 } from "@a2f0/testing/clickTrackingProbe";
 import { $, $$, browser, expect } from "@wdio/globals";
-import { openFromStartMenu } from "../lib/desktop";
+import { openFromStartMenu, showInStartMenu } from "../lib/desktop";
 
 const apps = ["resume", "ascii-art", "skyline", "dnbm", "dnbm-player"];
 
@@ -14,10 +14,11 @@ describe("click tracking boundaries", () => {
     await browser.execute(() => localStorage.clear());
     await browser.refresh();
     // The desktop opens the skyline and the resume; the start menu opens the
-    // other apps.
+    // other apps, once dnbm and the dnbm player are turned on.
     await browser.waitUntil(
       async () => (await $$("section.window")).length === 2,
     );
+    await showInStartMenu("dnbm", "dnbm-player");
     for (const label of ["dnbm", "dnbm player", "Demo"])
       await openFromStartMenu(label);
     await browser.waitUntil(

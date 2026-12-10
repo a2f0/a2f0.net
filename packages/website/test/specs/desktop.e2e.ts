@@ -224,9 +224,13 @@ describe("Website desktop windows", () => {
 
     await start.click();
     await expect(start).toHaveAttribute("aria-expanded", "true");
+    // Skyline, Demo, Resume, Display Properties, and Start Screensaver; dnbm
+    // and the dnbm player start hidden.
     await expect($$(".menu button svg.menu-item-icon")).toBeElementsArrayOfSize(
-      7,
+      5,
     );
+    await expect($(".menu").$("button=dnbm")).not.toBeExisting();
+    await expect($(".menu").$("button=dnbm player")).not.toBeExisting();
     await expect($(".menu").$("button=Start Screensaver")).toBeDisplayed();
 
     await $(".menu").$("button=Skyline").click();

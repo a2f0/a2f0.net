@@ -196,6 +196,24 @@ export const openFromStartMenu = async (label: string) => {
   await expect(start).toHaveAttribute("aria-expanded", "false");
 };
 
+// dnbm and the dnbm player start hidden from the start menu. Turns the given
+// apps on as a change in another tab does: a saved choice and the storage
+// event that announces it, so the open desktop keeps its windows.
+export const showInStartMenu = (...ids: string[]) =>
+  browser.execute((ids) => {
+    for (const id of ids) {
+      const key = `website.startMenu.${id}`;
+      localStorage.setItem(key, "true");
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key,
+          newValue: "true",
+          storageArea: localStorage,
+        }),
+      );
+    }
+  }, ids);
+
 // Opens the artwork and waits for its demo to mount inside its shadow root.
 export const openAsciiArt = async () => {
   await openFromStartMenu("Demo");
@@ -207,6 +225,7 @@ export const openAsciiArt = async () => {
 // Opens the sequencer and then the player, which starts in front, and waits
 // for both to load.
 export const openDnbmApps = async () => {
+  await showInStartMenu("dnbm", "dnbm-player");
   await openFromStartMenu("dnbm");
   await openFromStartMenu("dnbm player");
   await browser.waitUntil(
