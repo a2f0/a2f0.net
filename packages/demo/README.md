@@ -6,8 +6,15 @@ window runs the same markup and code inside a shadow root; see the
 [website README](../website/README.md).
 
 Edit `public/a2f0.svg` to refine the artwork. The TypeScript in `src/` renders
-the ASCII view, the lens, and the toolbar's play button animations (a laser
-etching over the SVG, and falling code that writes the ASCII art).
+the ASCII view, the lens, and the animations: a laser etching over the SVG, and
+matrix rain, falling code that writes the ASCII art. The page shows one of
+three modes, the static ASCII it opens on, the SVG, or the matrix rain, and
+each click on the art steps to the next in that order. The toolbar has a
+button for each mode and a play button. Choosing the rain mode plays the rain
+once, leaving the art written, and choosing it again rains again; a click on
+the art during the rain ends it and moves on to the static ASCII. The play
+button etches the SVG, plays the rain again in the rain mode, stops either,
+and is disabled in the static ASCII.
 `src/main.ts` mounts the page and starts click tracking; the reusable
 `mountSite` in `src/site.ts` does not track. See
 [click analytics](../../docs/click-tracking.md).

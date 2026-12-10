@@ -78,8 +78,9 @@ several apps.
   grey ink instead of the shared light theme's black; printing keeps black.
   Its window opens fitted to the page once the SVG has rendered.
 - `ascii-art/` runs the graffiti artwork from `packages/demo` inside a
-  shadow root. Its controls (the animation and the ASCII view, with its pressed
-  state) sit in the window's toolbar and its View menu.
+  shadow root. Its controls (the play button, disabled in the static ASCII,
+  and a button for each of the three modes, the chosen one pressed) sit in the
+  window's toolbar and its View menu.
   Both mirror the site's own toolbar, which stays in the shadow root unseen and
   keeps the site's behavior. Paper inverts the monochrome stage, including its
   lens and animations, into a drawing in grey ink on white; its window

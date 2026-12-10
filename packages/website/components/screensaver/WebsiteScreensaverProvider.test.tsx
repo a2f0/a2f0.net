@@ -50,7 +50,7 @@ async function mount() {
   });
 }
 
-test.each([null, "removed-screensaver", "", "lasers"])(
+test.each([null, "removed-screensaver", "", "lasers", "constructor"])(
   "defaults to Lasers for saved preference %s without writing a choice",
   async (saved) => {
     if (saved !== null) localStorage.setItem(SCREENSAVER_STORAGE_KEY, saved);
@@ -60,16 +60,19 @@ test.each([null, "removed-screensaver", "", "lasers"])(
   },
 );
 
-test("persists Galaxy and restores it when the desktop remounts", async () => {
-  await mount();
-  await act(async () => preference.setChoice("galaxy"));
-  expect(localStorage.getItem(SCREENSAVER_STORAGE_KEY)).toBe("galaxy");
-  await act(async () => root?.unmount());
-  await mount();
-  expect(preference.choice).toBe("galaxy");
-  await act(async () => preference.setChoice("lasers"));
-  expect(localStorage.getItem(SCREENSAVER_STORAGE_KEY)).toBe("lasers");
-});
+test.each(["galaxy", "matrix-rain"] as const)(
+  "persists %s and restores it when the desktop remounts",
+  async (choice) => {
+    await mount();
+    await act(async () => preference.setChoice(choice));
+    expect(localStorage.getItem(SCREENSAVER_STORAGE_KEY)).toBe(choice);
+    await act(async () => root?.unmount());
+    await mount();
+    expect(preference.choice).toBe(choice);
+    await act(async () => preference.setChoice("lasers"));
+    expect(localStorage.getItem(SCREENSAVER_STORAGE_KEY)).toBe("lasers");
+  },
+);
 
 test("reset forgets even an explicitly saved default", async () => {
   localStorage.setItem(SCREENSAVER_STORAGE_KEY, "galaxy");
@@ -97,14 +100,20 @@ test("blocked storage does not prevent choosing or resetting a screensaver", asy
   expect(preference.choice).toBe("lasers");
 });
 
-test("both choices mount only on start and leave through the shared provider", async () => {
+test("every choice mounts only on start and leaves through the shared provider", async () => {
   await mount();
-  for (const choice of ["lasers", "galaxy"] as const) {
+  const canvases = {
+    lasers: ".laser-screensaver",
+    galaxy: ".galaxy-screensaver",
+    "matrix-rain": ".matrix-rain-screensaver",
+  } as const;
+  for (const [choice, selector] of Object.entries(canvases) as [
+    keyof typeof canvases,
+    string,
+  ][]) {
     await act(async () => preference.setChoice(choice));
     expect(document.querySelector("canvas")).toBeNull();
     await act(async () => controls.start());
-    const selector =
-      choice === "lasers" ? ".laser-screensaver" : ".galaxy-screensaver";
     expect(document.querySelector(selector)).not.toBeNull();
     await act(async () => controls.stop());
     expect(document.querySelector("canvas")).toBeNull();

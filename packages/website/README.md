@@ -11,8 +11,9 @@ Each window is a mini-app, defined in [`mini-apps/`](mini-apps/README.md)
 in the same shape as Tearleads' mini-apps. The artwork window reads
 `packages/demo/public/index.html` for its markup and styles and runs the
 demo's own `mountSite` inside a shadow root, so the demo's stylesheet and the
-window stylesheets cannot restyle each other. Its controls sit in the window's
-toolbar and View menu. The skyline window renders the viewer from
+window stylesheets cannot restyle each other. Its controls, a play button and
+one for each of the demo's three modes (static ASCII, SVG, and matrix rain),
+sit in the window's toolbar and View menu. The skyline window renders the viewer from
 [`@a2f0/skyline`](https://www.npmjs.com/package/@a2f0/skyline), and the dnbm
 windows the sequencer and the player from
 [`@a2f0/dnbm`](https://www.npmjs.com/package/@a2f0/dnbm), in the page itself,
@@ -80,16 +81,19 @@ shell has no wallpaper, so a wallpaper chosen there shows on the desktop.
 
 Start Screensaver, in the bare desktop's right-click menu and the
 keyboard-accessible start menu, covers the desktop with the animation selected
-in Display Properties: Lasers (the default) or Galaxy. The selection persists
-across visits. Escape exits immediately; mouse movement, clicks, touch, or
-other keys dismiss it after a two-second launch grace period. Windows stay
-mounted underneath.
+in Display Properties: Lasers (the default), Galaxy, or Matrix Rain. The
+selection persists across visits. Escape exits immediately; mouse movement,
+clicks, touch, or other keys dismiss it after a two-second launch grace period.
+Windows stay mounted underneath.
 A choice made in routed Display Properties applies when the desktop is active.
 
-Lasers comes from `@tearleads/windowing`; the site owns only
+Lasers comes from `@tearleads/windowing`; the site owns
 [`GalaxyScreensaver`](components/screensaver/GalaxyScreensaver.tsx), a slowly
-rotating grayscale spiral galaxy. Windowing's pluggable `ScreensaverProvider`
-owns the overlay and input lifecycle for both. Reduced motion shows static
+rotating grayscale spiral galaxy, and
+[`MatrixRainScreensaver`](components/screensaver/MatrixRainScreensaver.tsx),
+the demo's code rain falling without end, each drop that leaves the screen
+followed by a new one. Windowing's pluggable `ScreensaverProvider` owns the
+overlay and input lifecycle for all of them. Reduced motion shows static
 artwork. Launching is manual, from the windowed desktop, not an idle timer or
 a lock screen; the site has no PIN.
 

@@ -163,9 +163,9 @@
       }
 
       /* The etching plays over the SVG and the code rain over the ASCII, and
-         clicks pass through both. */
-      .stage[data-etching],
-      .stage[data-raining] {
+         clicks pass through both. A click ends the rain and moves on, but
+         waits out the etching. */
+      .stage[data-etching] {
         cursor: default;
       }
 
@@ -271,10 +271,18 @@
         display: block;
       }
 
-      /* Tools read like links: white on hover, with no pressed look. */
-      .tool:hover,
-      .tool:focus-visible {
+      /* Tools read like links: white on hover, with no pressed look beyond
+         the chosen mode, which stays white. The play button has nothing to
+         play in the static ASCII. */
+      .tool:enabled:hover,
+      .tool:focus-visible,
+      .mode[aria-pressed="true"] {
         color: #fff;
+      }
+
+      .tool:disabled {
+        color: #3a3a3a;
+        cursor: default;
       }
     </style>
   </head>
@@ -302,8 +310,8 @@
           <button
             class="tool play-toggle"
             type="button"
-            aria-label="Play code rain animation"
-            title="Play code rain animation"
+            aria-label="Play animation"
+            title="Play animation"
             hidden
           >
             <svg
@@ -324,7 +332,7 @@
             </svg>
           </button>
           <button
-            class="tool view-toggle"
+            class="tool mode ascii-mode"
             type="button"
             aria-label="ASCII view"
             aria-pressed="true"
@@ -334,6 +342,44 @@
             <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
               <path
                 d="M6.5 2.5 5 13.5M11 2.5l-1.5 11M2.5 6h11M2.5 10h11"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+            </svg>
+          </button>
+          <button
+            class="tool mode svg-mode"
+            type="button"
+            aria-label="SVG view"
+            aria-pressed="false"
+            title="SVG view"
+            hidden
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path
+                d="M3.5 11.5C4.5 4.5 11.5 4.5 12.5 11.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+              <rect x="2" y="11" width="3" height="3" fill="currentColor" />
+              <rect x="11" y="11" width="3" height="3" fill="currentColor" />
+            </svg>
+          </button>
+          <button
+            class="tool mode rain-mode"
+            type="button"
+            aria-label="Matrix rain view"
+            aria-pressed="false"
+            title="Matrix rain view"
+            hidden
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <path
+                d="M4 2.5v5M4 10.5v1.5M8 4v8.5M12 2.5v2M12 7.5v6"
                 fill="none"
                 stroke="currentColor"
                 stroke-width="1.5"

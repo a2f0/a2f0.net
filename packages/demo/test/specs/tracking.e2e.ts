@@ -10,8 +10,8 @@ describe("standalone click tracking", () => {
     const tracking = await interceptClickTracking();
     try {
       await browser.url("/?secret=private#private");
-      await expect($(".view-toggle")).toBeEnabled();
-      await $(".view-toggle").click();
+      await expect($(".svg-mode")).toBeEnabled();
+      await $(".svg-mode").click();
       await tracking.expectNothingSent();
     } finally {
       await tracking.remove();

@@ -8,7 +8,11 @@ import {
 } from "@tearleads/windowing";
 import { useEffect, useId } from "react";
 
-import { useScreensaverPreference } from "../../components/screensaver/WebsiteScreensaverProvider";
+import {
+  SCREENSAVERS,
+  type ScreensaverChoice,
+  useScreensaverPreference,
+} from "../../components/screensaver/WebsiteScreensaverProvider";
 import {
   DEFAULT_WEBSITE_THEME,
   THEME_STORAGE_KEY,
@@ -70,7 +74,7 @@ function ResetDefaultsButton() {
 }
 
 /**
- * Shared wallpaper/theme settings plus the site's two screensaver choices.
+ * Shared wallpaper/theme settings plus the site's screensaver choices.
  * Both desktop and taskbar Start Screensaver actions use this selection.
  */
 export function DisplayPropertiesApp({ onLoad }: MiniAppProps) {
@@ -83,7 +87,7 @@ export function DisplayPropertiesApp({ onLoad }: MiniAppProps) {
       <DisplayProperties />
       <fieldset className="display-properties-screensaver">
         <legend>Screensaver</legend>
-        {(["lasers", "galaxy"] as const).map((id) => (
+        {(Object.keys(SCREENSAVERS) as ScreensaverChoice[]).map((id) => (
           <label key={id}>
             <input
               type="radio"
@@ -92,7 +96,7 @@ export function DisplayPropertiesApp({ onLoad }: MiniAppProps) {
               checked={choice === id}
               onChange={() => setChoice(id)}
             />
-            {id === "lasers" ? "Lasers" : "Galaxy"}
+            {SCREENSAVERS[id].label}
           </label>
         ))}
       </fieldset>

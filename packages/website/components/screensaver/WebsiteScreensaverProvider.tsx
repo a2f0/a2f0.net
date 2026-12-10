@@ -9,9 +9,20 @@ import {
 } from "react";
 
 import { GalaxyScreensaver } from "./GalaxyScreensaver";
+import { MatrixRainScreensaver } from "./MatrixRainScreensaver";
 
 export const SCREENSAVER_STORAGE_KEY = "website.screensaver";
-type ScreensaverChoice = "lasers" | "galaxy";
+
+/** The screensavers to choose from, Lasers first as the default. */
+export const SCREENSAVERS = {
+  lasers: { label: "Lasers", screensaver: LaserScreensaver },
+  galaxy: { label: "Galaxy", screensaver: GalaxyScreensaver },
+  "matrix-rain": { label: "Matrix Rain", screensaver: MatrixRainScreensaver },
+} as const;
+export type ScreensaverChoice = keyof typeof SCREENSAVERS;
+
+const isChoice = (value: string | null): value is ScreensaverChoice =>
+  value !== null && Object.hasOwn(SCREENSAVERS, value);
 
 export interface ScreensaverPreference {
   choice: ScreensaverChoice;
@@ -23,9 +34,8 @@ const PreferenceContext = createContext<ScreensaverPreference | null>(null);
 
 function loadChoice(): ScreensaverChoice {
   try {
-    return localStorage.getItem(SCREENSAVER_STORAGE_KEY) === "galaxy"
-      ? "galaxy"
-      : "lasers";
+    const saved = localStorage.getItem(SCREENSAVER_STORAGE_KEY);
+    return isChoice(saved) ? saved : "lasers";
   } catch {
     return "lasers";
   }
@@ -56,9 +66,7 @@ export function WebsiteScreensaverProvider({ children }: PropsWithChildren) {
   );
   return (
     <PreferenceContext.Provider value={value}>
-      <ScreensaverProvider
-        screensaver={choice === "galaxy" ? GalaxyScreensaver : LaserScreensaver}
-      >
+      <ScreensaverProvider screensaver={SCREENSAVERS[choice].screensaver}>
         {children}
       </ScreensaverProvider>
     </PreferenceContext.Provider>

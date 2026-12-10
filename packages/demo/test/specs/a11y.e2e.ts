@@ -19,7 +19,7 @@ const opened = async () => {
 // Switches from the ASCII the page opens on to the SVG.
 const openSvg = async () => {
   await opened();
-  await $(".view-toggle").click();
+  await $(".svg-mode").click();
   await expect($(".stage")).toHaveAttribute("data-view", "svg");
 };
 
@@ -37,28 +37,34 @@ describe("Accessibility", () => {
 
   it("reaches and operates the toolbar from the keyboard", async () => {
     await opened();
-    await browser.keys("Tab");
-    expect(await focused()).toEqual({
-      label: "Play code rain animation",
-      visible: true,
-    });
+    // The static ASCII has nothing to play, so the keyboard skips play.
+    await expect($(".play-toggle")).toBeDisabled();
     await browser.keys("Tab");
     expect(await focused()).toEqual({ label: "ASCII view", visible: true });
+    await browser.keys("Tab");
+    expect(await focused()).toEqual({ label: "SVG view", visible: true });
 
     await browser.keys("Enter");
     await expect($(".stage")).toHaveAttribute("data-view", "svg");
-    await expect($(".view-toggle")).toHaveAttribute("aria-pressed", "false");
-    // The play button names the animation of the view on show.
+    await expect($(".svg-mode")).toHaveAttribute("aria-pressed", "true");
+    await expect($(".ascii-mode")).toHaveAttribute("aria-pressed", "false");
+    // The play button names the animation of the mode chosen.
     await expect($(".play-toggle")).toHaveAttribute(
       "aria-label",
       "Play etching animation",
     );
+    await browser.keys("Tab");
+    expect(await focused()).toEqual({
+      label: "Matrix rain view",
+      visible: true,
+    });
     await browser.keys(" ");
     await expect($(".stage")).toHaveAttribute("data-view", "ascii");
-    await expect($(".view-toggle")).toHaveAttribute("aria-pressed", "true");
+    await expect($(".rain-mode")).toHaveAttribute("aria-pressed", "true");
+    await expect($(".svg-mode")).toHaveAttribute("aria-pressed", "false");
     await expect($(".play-toggle")).toHaveAttribute(
       "aria-label",
-      "Play code rain animation",
+      "Stop matrix rain animation",
     );
   });
 
@@ -71,25 +77,30 @@ describe("Accessibility", () => {
 
   it("has no axe violations while the code rain plays", async () => {
     await opened();
-    await $(".play-toggle").click();
+    await $(".rain-mode").click();
     await expect($(".stage")).toHaveAttribute("data-raining");
     expect(await axeViolations({ logos: [".ascii"] })).toEqual([]);
   });
 
   it("plays and stops the code rain from the keyboard", async () => {
     await opened();
-    await browser.keys("Tab");
+    // ASCII, SVG, then the rain, which starts as its mode opens.
+    await browser.keys(["Tab", "Tab", "Tab"]);
     await browser.keys("Enter");
     await expect($(".stage")).toHaveAttribute("data-raining");
-    await expect($(".play-toggle")).toHaveAttribute(
-      "aria-label",
-      "Stop code rain animation",
-    );
+    // Back past SVG and ASCII to play, which stops the rain.
+    await browser.keys(["Shift", "Tab", "Tab", "Tab", "Shift"]);
+    expect(await focused()).toEqual({
+      label: "Stop matrix rain animation",
+      visible: true,
+    });
     await browser.keys("Enter");
     await expect($(".stage")).not.toHaveAttribute("data-raining");
     expect(await focused()).toEqual({
-      label: "Play code rain animation",
+      label: "Play matrix rain animation",
       visible: true,
     });
+    await browser.keys("Enter");
+    await expect($(".stage")).toHaveAttribute("data-raining");
   });
 });

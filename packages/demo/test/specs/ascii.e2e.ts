@@ -1,6 +1,7 @@
 import { $, browser, expect } from "@wdio/globals";
 
-const toggle = () => $(".view-toggle");
+type Mode = "ascii" | "svg" | "rain";
+const modeButton = (mode: Mode) => $(`.${mode}-mode`);
 const play = () => $(".play-toggle");
 const stage = () => $(".stage");
 const graffiti = () => $(".graffiti");
@@ -31,6 +32,16 @@ const renderedArt = () =>
       overflow: document.documentElement.scrollWidth > window.innerWidth,
     };
   });
+
+// Only the mode chosen shows pressed.
+const expectMode = async (mode: Mode) => {
+  for (const each of ["ascii", "svg", "rain"] as const) {
+    await expect(modeButton(each)).toHaveAttribute(
+      "aria-pressed",
+      String(each === mode),
+    );
+  }
+};
 
 // Reports the lens radius and which layer is hit at its centre and just
 // beyond its edge.
@@ -85,11 +96,12 @@ describe("ASCII graffiti view", () => {
     await browser.url("about:blank");
   });
 
-  it("opens on the ASCII with the toggle pressed", async () => {
+  it("opens on the ASCII with its mode pressed", async () => {
     await browser.url("/");
-    await expect(toggle()).toBeDisplayed();
-    await expect(toggle()).toHaveAttribute("aria-pressed", "true");
+    await expect(modeButton("ascii")).toBeDisplayed();
+    await expectMode("ascii");
     await expectView("ascii");
+    await expect(play()).toBeDisabled();
     await expect(ascii()).toBeDisplayed();
     expect((await lens()).radius).toBe(0);
     // The SVG underneath is ready for the lens.
@@ -100,7 +112,7 @@ describe("ASCII graffiti view", () => {
     const slow = await slowFetch(1000);
     try {
       await browser.url("/");
-      await expect(toggle()).toHaveAttribute("aria-pressed", "true");
+      await expectMode("ascii");
       await expect(stage()).toHaveAttribute("data-view", "svg");
       expect(await svgVisible()).toBe(false);
       await expectView("ascii");
@@ -133,8 +145,8 @@ describe("ASCII graffiti view", () => {
     try {
       await browser.url("/");
       expect(await svgVisible()).toBe(false);
-      await toggle().click();
-      await expect(toggle()).toHaveAttribute("aria-pressed", "false");
+      await modeButton("svg").click();
+      await expectMode("svg");
       await expectView("svg");
       expect(await svgVisible()).toBe(true);
     } finally {
@@ -142,7 +154,7 @@ describe("ASCII graffiti view", () => {
     }
   });
 
-  it("renders the artwork as ASCII and toggles back", async () => {
+  it("renders the artwork as ASCII and switches back", async () => {
     await opened();
     expect(await browser.getUrl()).not.toContain("#");
 
@@ -155,14 +167,14 @@ describe("ASCII graffiti view", () => {
     expect(art.sides).toBe(true);
     expect(art.overflow).toBe(false);
 
-    await toggle().click();
+    await modeButton("svg").click();
     await expectView("svg");
-    await expect(toggle()).toHaveAttribute("aria-pressed", "false");
+    await expectMode("svg");
     expect(await browser.getUrl()).not.toContain("#");
 
-    await toggle().click();
+    await modeButton("ascii").click();
     await expectView("ascii");
-    await expect(toggle()).toHaveAttribute("aria-pressed", "true");
+    await expectMode("ascii");
     expect(await browser.getUrl()).not.toContain("#");
   });
 
@@ -186,36 +198,62 @@ describe("ASCII graffiti view", () => {
   it("keeps the view out of the URL", async () => {
     await browser.url("/#svg");
     await expectView("ascii");
-    await expect(toggle()).toHaveAttribute("aria-pressed", "true");
+    await expectMode("ascii");
   });
 
-  it("styles the ASCII toggle like a link, with no pressed look", async () => {
+  it("styles the tools like links, with the chosen mode white", async () => {
     const look = () =>
-      browser.execute(() => {
-        const button = document.querySelector(".view-toggle");
-        if (!button) throw new Error("Missing .view-toggle");
-        const style = window.getComputedStyle(button);
-        return { color: style.color, border: style.borderTopWidth };
-      });
+      browser.execute(() =>
+        Object.fromEntries(
+          [".play-toggle", ".ascii-mode", ".svg-mode", ".rain-mode"].map(
+            (selector) => {
+              const button = document.querySelector(selector);
+              if (!button) throw new Error(`Missing ${selector}`);
+              const style = window.getComputedStyle(button);
+              return [
+                selector.slice(1),
+                `${style.color} ${style.borderTopWidth}`,
+              ];
+            },
+          ),
+        ),
+      );
+    const [white, gray, dim] = [
+      "rgb(255, 255, 255) 0px",
+      "rgb(138, 138, 138) 0px",
+      "rgb(58, 58, 58) 0px",
+    ];
     await opened();
-    // Earlier tests can leave the pointer where the toggle sits.
+    // Earlier tests can leave the pointer where the tools sit.
     await browser.action("pointer").move({ x: 1, y: 1 }).perform();
-    const resting = await look();
-    expect(resting).toEqual({ color: "rgb(138, 138, 138)", border: "0px" });
+    // The static ASCII has nothing to play.
+    expect(await look()).toEqual({
+      "play-toggle": dim,
+      "ascii-mode": white,
+      "svg-mode": gray,
+      "rain-mode": gray,
+    });
 
-    await toggle().moveTo();
-    expect((await look()).color).toBe("rgb(255, 255, 255)");
+    await modeButton("svg").moveTo();
+    expect((await look())["svg-mode"]).toBe(white);
+    await play().moveTo();
+    expect((await look())["play-toggle"]).toBe(dim);
 
-    await toggle().click();
+    await modeButton("svg").click();
     await expectView("svg");
     await browser.action("pointer").move({ x: 1, y: 1 }).perform();
-    expect(await look()).toEqual(resting);
+    expect(await look()).toEqual({
+      "play-toggle": gray,
+      "ascii-mode": gray,
+      "svg-mode": white,
+      "rain-mode": gray,
+    });
   });
 
   it("puts square tools in the canvas's top-right corner", async () => {
     await browser.url("/");
     await expect($(".play-toggle")).toBeDisplayed();
-    await expect(toggle()).toBeDisplayed();
+    await expect(modeButton("rain")).toBeDisplayed();
     const layout = await browser.execute(() => {
       const rect = (selector: string) => {
         const element = document.querySelector(selector);
@@ -224,7 +262,12 @@ describe("ASCII graffiti view", () => {
       };
       const canvas = rect(".canvas");
       const stage = rect(".stage");
-      const tools = [".play-toggle", ".view-toggle"].map(rect);
+      const tools = [
+        ".play-toggle",
+        ".ascii-mode",
+        ".svg-mode",
+        ".rain-mode",
+      ].map(rect);
       const last = tools[tools.length - 1];
       return {
         canvas: [canvas.width, canvas.height],
@@ -268,7 +311,7 @@ describe("ASCII graffiti view", () => {
     // The toolbar sits over the canvas but is not part of the artwork.
     await stage().moveTo({ xOffset: -300, yOffset: -40 });
     await lensSettles(46);
-    await toggle().moveTo();
+    await modeButton("ascii").moveTo();
     await lensSettles(0);
   });
 
@@ -291,14 +334,15 @@ describe("ASCII graffiti view", () => {
     }
   });
 
-  it("flips the view when the artwork is clicked", async () => {
+  it("steps from the ASCII to the SVG to the rain and back on each click", async () => {
     await opened();
     await stage().click({ x: 120, y: 30 });
     await expectView("svg");
-    await expect(toggle()).toHaveAttribute("aria-pressed", "false");
+    await expectMode("svg");
     expect(await browser.getUrl()).not.toContain("#");
 
-    // The lens reopens onto the ASCII that is now underneath.
+    // The lens reopens onto the ASCII that is now underneath, which the rain
+    // writes next.
     await lensSettles(46);
     expect(await lens()).toMatchObject({
       inside: "ascii",
@@ -307,22 +351,32 @@ describe("ASCII graffiti view", () => {
 
     await stage().click({ x: -300, y: -40 });
     await expectView("ascii");
-    await expect(toggle()).toHaveAttribute("aria-pressed", "true");
+    await expectMode("rain");
+    await expect(stage()).toHaveAttribute("data-raining");
     expect(await browser.getUrl()).not.toContain("#");
+    // The next mode shows the same ASCII, so the lens stays shut.
+    expect((await lens()).radius).toBe(0);
+
+    await stage().click({ x: -300, y: -40 });
+    await expectView("ascii");
+    await expectMode("ascii");
+    await expect(stage()).not.toHaveAttribute("data-raining");
+    await expect($(".rain")).not.toBeExisting();
     await lensSettles(46);
     expect((await lens()).inside).toBe("graffiti");
   });
 
-  it("settles on the ASCII when clicked twice while it renders", async () => {
+  it("steps on from the mode chosen last when clicked while the ASCII renders", async () => {
     const slow = await slowFetch(1000);
     try {
       await browser.url("/");
+      // The SVG shows at once, and the rain waits for the ASCII.
       await stage().click({ x: -300, y: -40 });
       await stage().click({ x: 120, y: 30 });
+      await expectMode("rain");
       await expectView("ascii");
-      await expect(toggle()).toHaveAttribute("aria-pressed", "true");
+      await expect(stage()).toHaveAttribute("data-raining");
       expect(await browser.getUrl()).not.toContain("#");
-      await lensSettles(46);
     } finally {
       await slow.remove();
     }
@@ -335,7 +389,7 @@ describe("ASCII graffiti view", () => {
     });
     try {
       await browser.url("/");
-      await expect(toggle()).toHaveAttribute("aria-pressed", "false");
+      await expectMode("svg");
       await expectView("svg");
       expect(await svgVisible()).toBe(true);
       await expect(play()).toHaveAttribute(
@@ -343,13 +397,16 @@ describe("ASCII graffiti view", () => {
         "Play etching animation",
       );
 
-      await toggle().click();
-      await expect(toggle()).toHaveAttribute("aria-pressed", "false");
-      await expectView("svg");
+      // Both modes that show the ASCII fall back to the SVG.
+      for (const mode of ["ascii", "rain"] as const) {
+        await modeButton(mode).click();
+        await expectMode("svg");
+        await expectView("svg");
+      }
       expect(await browser.getUrl()).not.toContain("#");
 
       await stage().click();
-      await expect(toggle()).toHaveAttribute("aria-pressed", "false");
+      await expectMode("svg");
       await expectView("svg");
       expect((await lens()).radius).toBe(0);
     } finally {

@@ -42,7 +42,9 @@ test("serves robots.txt as text that allows crawling", async () => {
 test("serves the canvas toolbar and the bundled script", async () => {
   const page = await (await fetch("http://localhost:4002/")).text();
   expect(page).toContain('class="toolbar"');
-  expect(page).toContain('class="tool view-toggle"');
+  for (const mode of ["ascii", "svg", "rain"]) {
+    expect(page).toContain(`class="tool mode ${mode}-mode"`);
+  }
   expect(page).toContain('src="/graffiti.js"');
 
   const script = await fetch("http://localhost:4002/graffiti.js");
