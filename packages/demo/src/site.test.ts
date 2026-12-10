@@ -536,3 +536,33 @@ test.each([
     }
   },
 );
+
+test("shows each mode chosen by a click even when its flood is cut short", async () => {
+  const stub = stubAsciiAndRain();
+  const flood = spyOn(Lens.prototype, "flood").mockResolvedValue(false);
+  try {
+    const container = render();
+    const unmount = mountSite(container);
+    await settled();
+    clickArt(container);
+    await settled();
+    expect(site(container)).toMatchObject({
+      view: "svg",
+      mode: "svg",
+      play: { label: "Play etching animation", playing: false },
+    });
+    clickArt(container);
+    await settled();
+    expect(site(container)).toMatchObject({
+      view: "ascii",
+      mode: "rain",
+      play: { label: "Stop matrix rain animation", playing: true },
+    });
+    expect(stub.play).toHaveBeenCalledTimes(1);
+    expect(flood).toHaveBeenCalledTimes(2);
+    unmount();
+  } finally {
+    flood.mockRestore();
+    stub.restore();
+  }
+});

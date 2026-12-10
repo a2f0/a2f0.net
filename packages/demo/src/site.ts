@@ -150,18 +150,18 @@ export const mountSite = (container: HTMLElement): (() => void) => {
     if (!mounted() || request !== shows || flooding) return;
     if (shown() !== view) {
       if (origin) {
+        // The mode shows once the flood ends, even one cut short, so the
+        // toolbar never names a mode the stage does not show.
         flooding = true;
-        const flooded = await lens.flood(origin);
+        await lens.flood(origin);
         flooding = false;
         if (!mounted()) return;
-        // A mode chosen during the flood waited for it, and shows now, even if
-        // the flood was cut short.
+        // A mode chosen during the flood waited for it, and shows now.
         if (request !== shows) {
           lens.snap(0);
           if (pointer) lens.aim(pointer);
           return show(mode);
         }
-        if (!flooded) return settle();
       }
       stage.dataset.view = view;
       graffiti.ariaHidden = view === "ascii" ? "true" : null;
