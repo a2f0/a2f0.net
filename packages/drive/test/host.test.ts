@@ -472,3 +472,20 @@ test("a device removed from its account says so and stops trying to connect", as
   await host.close();
   expect(persistedProfile().connect).toBe(false);
 });
+
+test("a refusal that arrives after the drive closed writes nothing", async () => {
+  const host = await openDrive(api, () => undefined, { kind: "create" });
+  if (!host) throw new Error("Host did not open");
+  const { session } = clients[0];
+  const signIn = Promise.withResolvers<boolean>();
+  session.login.mockImplementationOnce(() => signIn.promise);
+  const outcome = host.connect(terms).catch((error: Error) => error.message);
+  await Promise.resolve();
+  await host.close();
+  // Every write stores a new copy, so the same bytes mean nothing was written.
+  const [saved] = files.values();
+  session.snapshot = { ...session.snapshot, signInRefusal: "device_removed" };
+  signIn.resolve(false);
+  expect(await outcome).toContain("Could not connect");
+  expect([...files.values()][0]).toBe(saved);
+});

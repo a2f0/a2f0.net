@@ -225,7 +225,10 @@ export async function openDrive(
       );
       if (authenticated === null) return;
       if (!authenticated) {
-        if (tearleads.session.snapshot.signInRefusal === "device_removed") {
+        if (
+          !closed &&
+          tearleads.session.snapshot.signInRefusal === "device_removed"
+        ) {
           // Trying again by itself would only repeat the refusal.
           await disconnect();
           throw new Error(
