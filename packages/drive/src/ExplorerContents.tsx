@@ -152,6 +152,7 @@ export function ExplorerContents({
                 Folder
                 {folder.syncState.status === "pending" ? " · Pending" : ""}
                 {folder.syncState.status === "error" ? " · Sync error" : ""}
+                {folder.syncState.status === "blocked" ? " · Sync blocked" : ""}
               </td>
               <td>{formatDate(folder.updatedAt)}</td>
               <td>

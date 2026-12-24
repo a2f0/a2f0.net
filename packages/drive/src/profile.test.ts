@@ -72,6 +72,15 @@ test("profile parsing validates nested identity and session data before restorat
     const encode = (value: unknown) =>
       new TextEncoder().encode(JSON.stringify(value));
     expect(readProfile(encode(profile), apiBaseUrl)).toEqual(profile);
+    const refused: DriveProfile = {
+      ...profile,
+      session: {
+        ...profile.session,
+        signInRefusal: "device_removed",
+        twoFactorDeviceToken: "device-token",
+      },
+    };
+    expect(readProfile(encode(refused), apiBaseUrl)).toEqual(refused);
     for (const malformed of [
       { ...profile, identity: "not a key package" },
       { ...profile, identity: [] },
@@ -90,6 +99,12 @@ test("profile parsing validates nested identity and session data before restorat
         ...profile,
         session: { ...profile.session, rootAcknowledgments: "invalid" },
       },
+      {
+        ...profile,
+        session: { ...profile.session, pendingInitialSignIn: null },
+      },
+      { ...profile, session: { ...profile.session, signInRefusal: "other" } },
+      { ...profile, session: { ...profile.session, twoFactorDeviceToken: 5 } },
       {
         ...profile,
         session: {

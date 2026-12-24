@@ -10,7 +10,7 @@ import {
   PERSISTENT_STORAGE_POLICY,
   requestPersistentStorage,
 } from "@tearleads/client-sdk/sqlite";
-import { authenticateDrive } from "./authentication";
+import { authenticateDrive, needsRegistration } from "./authentication";
 import { acquireDriveLock } from "./browserLock";
 import { errorMessage, readProfile, restoreSession } from "./profile";
 
@@ -22,7 +22,14 @@ export interface DriveHost {
     getSnapshot(): boolean;
     subscribe(listener: () => void): () => void;
   };
-  connect(): Promise<void>;
+  /** Whether connecting creates an account, which needs agreed legal terms. */
+  needsRegistration(): boolean;
+  /**
+   * Signs in, first registering a new identity with the legal terms revision
+   * its owner agreed to. The agreement lasts until the drive closes, so a
+   * retry after a failure does not ask again.
+   */
+  connect(acceptedLegalTermsVersion?: string): Promise<void>;
   disconnect(): Promise<void>;
   close(): Promise<void>;
   /** Settles once the host has closed, including after a SQLite worker crash. */
@@ -42,7 +49,9 @@ export async function openDrive(
     "SHA-256",
     new TextEncoder().encode(apiBaseUrl),
   );
-  const namespace = `a2f0-drive-${Array.from(new Uint8Array(digest))
+  // The 2 keeps this apart from drives made with SDK releases before 0.1.338,
+  // whose databases hang the current one. Those are never opened.
+  const namespace = `a2f0-drive-2-${Array.from(new Uint8Array(digest))
     .map((n) => n.toString(16).padStart(2, "0"))
     .join("")
     .slice(0, 24)}`;
@@ -191,24 +200,45 @@ export async function openDrive(
     updateRuntime();
     let connection: Promise<void> | null = null;
     let wantsConnection = false;
+    let acceptedTerms: string | null = null;
     const connectionListeners = new Set<() => void>();
     const notifyConnection = () => {
       for (const listener of connectionListeners) listener();
     };
     cleanup.push(() => connectionListeners.clear());
+    const disconnect = async () => {
+      wantsConnection = false;
+      current.connect = false;
+      notifyConnection();
+      tearleads.session.setSyncEnabled(false);
+      tearleads.session.logout();
+      await persist();
+    };
     const connectOnce = async () => {
       if (closed)
         throw new Error("This drive has closed. Reload to reopen it.");
       const authenticated = await authenticateDrive(
         tearleads.session,
         current.imported,
+        acceptedTerms,
         () => closed || !wantsConnection,
       );
       if (authenticated === null) return;
-      if (!authenticated)
+      if (!authenticated) {
+        if (
+          !closed &&
+          tearleads.session.snapshot.signInRefusal === "device_removed"
+        ) {
+          // Trying again by itself would only repeat the refusal.
+          await disconnect();
+          throw new Error(
+            "This device was removed from your Tearleads account, so it cannot connect. Your files are still on this device.",
+          );
+        }
         throw new Error(
           "Could not connect to Tearleads. Check your connection and try again.",
         );
+      }
       if (closed || !wantsConnection) {
         tearleads.session.logout();
         return;
@@ -229,7 +259,8 @@ export async function openDrive(
       await persist();
       contents.reconciler.enqueueIdleBackfill();
     };
-    const connect = () => {
+    const connect = (acceptedLegalTermsVersion?: string) => {
+      acceptedTerms = acceptedLegalTermsVersion ?? acceptedTerms;
       wantsConnection = true;
       notifyConnection();
       connection ??= connectOnce().finally(() => {
@@ -305,17 +336,12 @@ export async function openDrive(
           return () => connectionListeners.delete(listener);
         },
       },
+      needsRegistration: () =>
+        needsRegistration(tearleads.session, current.imported),
       connect,
       close,
       closed: closedSignal.promise,
-      async disconnect() {
-        wantsConnection = false;
-        current.connect = false;
-        notifyConnection();
-        tearleads.session.setSyncEnabled(false);
-        tearleads.session.logout();
-        await persist();
-      },
+      disconnect,
     };
   } catch (error) {
     await close();

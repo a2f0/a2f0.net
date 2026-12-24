@@ -1,7 +1,11 @@
 // Run in a separate Bun process so SDK mocks cannot affect SDK-backed unit tests.
 import { afterEach, expect, mock, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import type { SessionSnapshot } from "@tearleads/client-sdk";
+import type { SessionSnapshot, Tearleads } from "@tearleads/client-sdk";
+
+type RegisterIdentityOptions = Parameters<
+  Tearleads["session"]["registerIdentity"]
+>[0];
 
 GlobalRegistrator.register();
 Object.defineProperty(navigator, "storage", {
@@ -35,6 +39,9 @@ const emptySession: SessionSnapshot = {
   userId: "local-user",
   isAuthenticated: false,
   isRoot: false,
+  pendingInitialSignIn: false,
+  signInRefusal: null,
+  twoFactorDeviceToken: null,
   rootAcknowledgments: [],
 };
 class FakeSession {
@@ -77,7 +84,7 @@ class FakeSession {
     this.snapshot = { ...this.snapshot, containerId };
     this.emit();
   }
-  registerIdentity = mock(async () => {
+  registerIdentity = mock(async (_options: RegisterIdentityOptions) => {
     this.userIdAcknowledged = true;
     return { challenge: "challenge" };
   });
@@ -230,6 +237,7 @@ mock.module("../src/browserLock", () => ({
 }));
 const { openDrive } = await import("../src/host");
 const api = "https://api.example.test";
+const terms = "2026-10-22";
 afterEach(() => {
   files.clear();
   clients.length = 0;
@@ -261,7 +269,7 @@ test("disconnect cancels a pending login, clears its late token, and stays disco
     client.session.finishLogin();
     return true;
   });
-  const connecting = host.connect();
+  const connecting = host.connect(terms);
   await started.promise;
   await host.disconnect();
   response.resolve();
@@ -290,7 +298,7 @@ test("disconnect shuts down established sync and persists the choice across reop
     { kind: "create" },
   );
   if (!host) throw new Error("Host did not open");
-  await host.connect();
+  await host.connect(terms);
   expect(clients[0].session.syncEnabled).toBe(true);
   expect(clients[0].backfill).toHaveBeenCalledTimes(1);
   expect(persistedProfile().connect).toBe(true);
@@ -323,7 +331,7 @@ async function bringOnlineAndWaitForBackfill(client: FakeClient) {
 test("a previously connected drive opened offline reconnects when the network returns", async () => {
   const host = await openDrive(api, () => undefined, { kind: "create" });
   if (!host) throw new Error("Host did not open");
-  await host.connect();
+  await host.connect(terms);
   await host.close();
   online = false;
   const errors = mock(() => undefined);
@@ -349,7 +357,7 @@ test("a previously connected drive opened offline reconnects when the network re
 test("pausing a saved connection while offline prevents login when connectivity returns", async () => {
   const host = await openDrive(api, () => undefined, { kind: "create" });
   if (!host) throw new Error("Host did not open");
-  await host.connect();
+  await host.connect(terms);
   await host.close();
   online = false;
   const reopened = await openDrive(api, () => undefined);
@@ -379,7 +387,7 @@ test("a first failed connection retries when online without registering again", 
   if (!host) throw new Error("Host did not open");
   const client = clients[0];
   client.session.login.mockRejectedValueOnce(new Error("Offline"));
-  await expect(host.connect()).rejects.toThrow("Offline");
+  await expect(host.connect(terms)).rejects.toThrow("Offline");
   expect(host.connection.getSnapshot()).toBe(true);
   await bringOnlineAndWaitForBackfill(client);
   expect(client.session.registerIdentity).toHaveBeenCalledTimes(1);
@@ -426,4 +434,58 @@ test("a SQLite worker crash closes the host and settles closed after the lock is
   await host.closed;
   expect(errors).toHaveBeenCalledWith("Worker crashed");
   expect(releases).toBe(1);
+});
+
+test("a new drive registers with the agreed terms and keeps them for a retry", async () => {
+  const host = await openDrive(api, () => undefined, { kind: "create" });
+  if (!host) throw new Error("Host did not open");
+  const { session } = clients[0];
+  expect(host.needsRegistration()).toBe(true);
+  await expect(host.connect()).rejects.toThrow("Agree to the Tearleads terms");
+  expect(session.registerIdentity).not.toHaveBeenCalled();
+  session.registerIdentity.mockRejectedValueOnce(new Error("Offline"));
+  await expect(host.connect(terms)).rejects.toThrow("Offline");
+  await host.connect();
+  expect(session.registerIdentity).toHaveBeenCalledTimes(2);
+  expect(session.registerIdentity).toHaveBeenLastCalledWith({
+    acceptedLegalTermsVersion: terms,
+  });
+  expect(host.needsRegistration()).toBe(false);
+  await host.close();
+});
+
+test("a device removed from its account says so and stops trying to connect", async () => {
+  const host = await openDrive(api, () => undefined, { kind: "create" });
+  if (!host) throw new Error("Host did not open");
+  const { session } = clients[0];
+  session.login.mockImplementationOnce(async () => {
+    session.snapshot = { ...session.snapshot, signInRefusal: "device_removed" };
+    return false;
+  });
+  await expect(host.connect(terms)).rejects.toThrow(
+    "This device was removed from your Tearleads account",
+  );
+  expect(host.connection.getSnapshot()).toBe(false);
+  for (const listener of networkListeners) listener(false);
+  for (const listener of networkListeners) listener(true);
+  expect(session.login).toHaveBeenCalledTimes(1);
+  await host.close();
+  expect(persistedProfile().connect).toBe(false);
+});
+
+test("a refusal that arrives after the drive closed writes nothing", async () => {
+  const host = await openDrive(api, () => undefined, { kind: "create" });
+  if (!host) throw new Error("Host did not open");
+  const { session } = clients[0];
+  const signIn = Promise.withResolvers<boolean>();
+  session.login.mockImplementationOnce(() => signIn.promise);
+  const outcome = host.connect(terms).catch((error: Error) => error.message);
+  await Promise.resolve();
+  await host.close();
+  // Every write stores a new copy, so the same bytes mean nothing was written.
+  const [saved] = files.values();
+  session.snapshot = { ...session.snapshot, signInRefusal: "device_removed" };
+  signIn.resolve(false);
+  expect(await outcome).toContain("Could not connect");
+  expect([...files.values()][0]).toBe(saved);
 });

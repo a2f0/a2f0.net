@@ -1,3 +1,7 @@
+import {
+  LEGAL_DOCUMENT_URLS,
+  LEGAL_TERMS_VERSION,
+} from "@tearleads/client-sdk";
 import { useState, useSyncExternalStore } from "react";
 import { Dialog } from "./Dialog";
 import type { DriveHost } from "./host";
@@ -15,15 +19,19 @@ export function AccountPanel({
   const [reveal, setReveal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const { client } = host;
   const connectionRequested = useSyncExternalStore(
     host.connection.subscribe,
     host.connection.getSnapshot,
   );
+  // A new account records which terms its owner agreed to, so ask first.
+  const mustAgree = !connectionRequested && host.needsRegistration();
   const connect = async (enabled: boolean) => {
     setBusy(true);
     try {
-      if (enabled) await host.connect();
+      if (enabled)
+        await host.connect(mustAgree ? LEGAL_TERMS_VERSION : undefined);
       else await host.disconnect();
     } catch (error) {
       reportError(errorMessage(error));
@@ -92,10 +100,39 @@ export function AccountPanel({
         Connecting registers a new identity or signs in to your existing one.
         Remote sync follows your organization’s Tearleads plan.
       </p>
+      {mustAgree && (
+        <label className="drive-agreement">
+          <input
+            type="checkbox"
+            checked={agreed}
+            disabled={busy}
+            onChange={(event) => setAgreed(event.target.checked)}
+          />
+          <span>
+            I agree to the Tearleads{" "}
+            <a
+              href={LEGAL_DOCUMENT_URLS.termsOfService}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Terms of Service
+            </a>{" "}
+            and{" "}
+            <a
+              href={LEGAL_DOCUMENT_URLS.privacyPolicy}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Privacy Policy
+            </a>
+            , effective {LEGAL_TERMS_VERSION}
+          </span>
+        </label>
+      )}
       <button
         type="button"
         className="drive-primary"
-        disabled={busy && !connectionRequested}
+        disabled={(busy && !connectionRequested) || (mustAgree && !agreed)}
         onClick={() => void connect(!connectionRequested)}
       >
         {connectionRequested

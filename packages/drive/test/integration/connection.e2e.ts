@@ -50,6 +50,7 @@ describe("Local Tearleads API integration", () => {
         window.fetch,
       );
     }, api.origin);
+    await $(".drive-agreement input").click();
     await $(".drive-dialog .drive-primary").click();
     await expect($(".drive-dialog .drive-primary")).toHaveText("Disconnect", {
       wait: 30000,
@@ -96,7 +97,8 @@ describe("Local Tearleads API integration", () => {
     await expectNoProductionApiRequests();
     await browser.reloadSession();
     await browser.url("/");
-    await $(".drive-welcome-actions .drive-secondary").waitForDisplayed({
+    // The button stays disabled until Drive has looked for a saved drive.
+    await $(".drive-welcome-actions .drive-secondary").waitForEnabled({
       timeout: 30000,
     });
     await $(".drive-welcome-actions .drive-secondary").click();

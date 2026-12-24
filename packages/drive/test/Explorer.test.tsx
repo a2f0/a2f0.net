@@ -30,7 +30,9 @@ const makeFolder = (
   effectiveAccessLevel: "write",
   syncState: {
     status: "synced",
+    category: null,
     lastError: null,
+    refusalCode: null,
     pendingAttachmentBytes: 0,
     pendingAttachmentCount: 0,
     pendingUpdateCount: 0,
@@ -162,7 +164,9 @@ test("Explorer renders loading, empty-state variants, folder table, and dialogs"
     const pendingChild = makeFolder("pending", "home", "Projects", {
       syncState: {
         status: "pending",
+        category: null,
         lastError: null,
+        refusalCode: null,
         pendingAttachmentBytes: 0,
         pendingAttachmentCount: 0,
         pendingUpdateCount: 1,
@@ -172,17 +176,30 @@ test("Explorer renders loading, empty-state variants, folder table, and dialogs"
       effectiveAccessLevel: "read",
       syncState: {
         status: "error",
+        category: null,
         lastError: "denied",
+        refusalCode: null,
         pendingAttachmentBytes: 0,
         pendingAttachmentCount: 0,
         pendingUpdateCount: 0,
+      },
+    });
+    const blockedChild = makeFolder("blocked", "home", "Receipts", {
+      syncState: {
+        status: "blocked",
+        category: null,
+        lastError: null,
+        refusalCode: null,
+        pendingAttachmentBytes: 0,
+        pendingAttachmentCount: 0,
+        pendingUpdateCount: 1,
       },
     });
     const refreshGate = Promise.withResolvers<void>();
     const tableHost = makeExplorerHost(
       {
         ready: true,
-        containers: [home, pendingChild, readOnlyChild],
+        containers: [home, pendingChild, readOnlyChild, blockedChild],
         linkedContainerIdsByDocumentId: new Map(),
         documentSummariesByContainerId: new Map([
           [
@@ -201,6 +218,7 @@ test("Explorer renders loading, empty-state variants, folder table, and dialogs"
     expect(element.textContent).toContain("Folder · Pending");
     expect(element.textContent).toContain("Archive");
     expect(element.textContent).toContain("Folder · Sync error");
+    expect(element.textContent).toContain("Folder · Sync blocked");
     expect(element.textContent).toContain("Plan");
     expect(findButton(element, "Rename Projects").disabled).toBe(false);
     expect(findButton(element, "Rename Archive").disabled).toBe(true);

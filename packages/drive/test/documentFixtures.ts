@@ -30,6 +30,7 @@ export function makeDocumentSnapshot(
     documentKind: "note",
     effectiveAccessLevel: "write",
     fieldValidationIssues: [],
+    icon: null,
     ready: true,
     rows: [],
     structuredFields: {},
