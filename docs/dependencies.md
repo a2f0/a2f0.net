@@ -58,7 +58,7 @@ See [development](development.md) for migrating the old Husky hook location and
 - React, React DOM, types and the Next.js/third-parties pair move together with
   the actual export, browser and peer checks. Node types follow the runtime in
   [`.nvmrc`](../.nvmrc). The published
-  [Bun types](https://www.npmjs.com/package/@types/bun/v/1.4.4) and
+  [Bun types](https://www.npmjs.com/package/@types/bun/v/1.5.0) and
   [Happy DOM](https://www.npmjs.com/package/@happy-dom/global-registrator/v/21.0.4)
   accept a broad range of Node declaration versions, while WebdriverIO requests
   Node 22 types.

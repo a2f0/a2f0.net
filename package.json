@@ -3,7 +3,7 @@
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "packages/*"
   ],
@@ -19,7 +19,7 @@
     "workerd"
   ],
   "engines": {
-    "node": "=26.13.0"
+    "node": "=26.15.1"
   },
   "scripts": {
     "start-server": "bun run --cwd packages/resume start-server",
@@ -66,12 +66,12 @@
     "check": "agent-tool run-group scripts/testing/check.json"
   },
   "devDependencies": {
-    "@a2f0/agent-tool": "0.1.107",
+    "@a2f0/agent-tool": "0.1.109",
     "@biomejs/biome": "2.6.4",
     "@commitlint/cli": "21.2.4",
     "@commitlint/config-conventional": "21.2.4",
     "@swc/core": "1.16.21",
-    "@types/bun": "1.4.4",
+    "@types/bun": "1.5.0",
     "dependency-cruiser": "18.7.2",
     "jsonc-parser": "3.3.1",
     "knip": "6.44.1",
