@@ -24,7 +24,7 @@
     "packages/demo": {
       "name": "@a2f0/demo",
       "dependencies": {
-        "@a2f0/ct-client": "0.1.6",
+        "@a2f0/ct-client": "0.1.8",
       },
       "devDependencies": {
         "@a2f0/testing": "workspace:*",
@@ -44,7 +44,7 @@
       "name": "@a2f0/drive",
       "version": "0.1.0",
       "dependencies": {
-        "@a2f0/ct-client": "0.1.6",
+        "@a2f0/ct-client": "0.1.8",
         "@phosphor-icons/react": "2.1.10",
         "@tearleads/client-sdk": "0.1.338",
         "@tearleads/windowing": "0.2.53",
@@ -74,7 +74,7 @@
       "name": "@resume/site",
       "version": "0.1.156",
       "dependencies": {
-        "@a2f0/ct-client": "0.1.6",
+        "@a2f0/ct-client": "0.1.8",
         "@a2f0/shared": "workspace:*",
         "@next/third-parties": "16.5.3",
         "@phosphor-icons/react": "2.1.10",
@@ -150,11 +150,11 @@
       "name": "@a2f0/website",
       "version": "0.1.0",
       "dependencies": {
-        "@a2f0/ct-client": "0.1.6",
+        "@a2f0/ct-client": "0.1.8",
         "@a2f0/demo": "workspace:*",
-        "@a2f0/dnbm": "0.4.25",
+        "@a2f0/dnbm": "0.4.49",
         "@a2f0/shared": "workspace:*",
-        "@a2f0/skyline": "0.2.61",
+        "@a2f0/skyline": "0.2.88",
         "@phosphor-icons/react": "2.1.10",
         "@tearleads/windowing": "0.2.53",
         "next": "16.5.3",
@@ -197,17 +197,17 @@
   "packages": {
     "@a2f0/agent-tool": ["@a2f0/agent-tool@0.1.107", "", { "dependencies": { "@resvg/resvg-wasm": "2.6.2" }, "bin": { "agent-tool": "src/index.ts" } }, "sha512-DtcLqvDM/EpVNej7+Gvzhomr46BJX0DE3biexYI8W4SXoHpnmHztXmix8JikTCJ/qrxkeW4mw5mwxbpY6mPbRA=="],
 
-    "@a2f0/ct-client": ["@a2f0/ct-client@0.1.6", "", {}, "sha512-DlDg2DKCilbrX5jIh3D+jctG66+xwpjnead8L4YY3jnIVFZ4fOBHbpJk7yY9KFBcuhNAy9UhvbgmHJgI97dI4w=="],
+    "@a2f0/ct-client": ["@a2f0/ct-client@0.1.8", "", {}, "sha512-0ZdCE7s9VWwXIo1AjC15GbluWsO9lNpoTs1EU6c2Y2yUu+Jk8dAOLIFhzXJlRhThDq80AxdiW9xQtMBZ796hrg=="],
 
     "@a2f0/demo": ["@a2f0/demo@workspace:packages/demo"],
 
-    "@a2f0/dnbm": ["@a2f0/dnbm@0.4.25", "", {}, "sha512-BVm2M9d0f0zn3MhhROPsI7F8m4aQLPas0OztdORZHy7EhMnpbkGYXKQX0TxFjKSaA52JNXvbSowjCjSq1Ylz5A=="],
+    "@a2f0/dnbm": ["@a2f0/dnbm@0.4.49", "", {}, "sha512-gkUBPAXAkGRXEetO6EYRKDasJa7vYIPjRH2eEZrVDiFUJFKnW5LRqhwAvhqr3+OgRLrZwgTL6AKTz25w7oEhDQ=="],
 
     "@a2f0/drive": ["@a2f0/drive@workspace:packages/drive"],
 
     "@a2f0/shared": ["@a2f0/shared@workspace:packages/shared"],
 
-    "@a2f0/skyline": ["@a2f0/skyline@0.2.61", "", { "dependencies": { "@a2f0/ct-client": "0.1.2", "@types/three": "0.186.0" }, "peerDependencies": { "three": "~0.186.0" }, "optionalPeers": ["three"] }, "sha512-VhcdZc3HZMKfCADcsWOoys54xib2GewAftG1QK1s/mXNMtswjpppD5FTKzMSkg8GA7jdKrokfdMYj2EtvRiSHA=="],
+    "@a2f0/skyline": ["@a2f0/skyline@0.2.88", "", { "dependencies": { "@a2f0/ct-client": "0.1.8", "@types/three": ">=0.186.0 <0.189.0" }, "peerDependencies": { "three": ">=0.186.0 <0.189.0" }, "optionalPeers": ["three"] }, "sha512-hHS+mL97ZrTU7ROZVX9O/MfSoWTocj6eM2HdffM1U26Ol29TQUtrec6Q4GSF2FnKvVYU3TGd8TikwK16UgU2tw=="],
 
     "@a2f0/testing": ["@a2f0/testing@workspace:packages/testing"],
 
@@ -1974,8 +1974,6 @@
     "zip-stream": ["zip-stream@7.0.5", "", { "dependencies": { "compress-commons": "^7.0.0", "normalize-path": "^3.0.0", "readable-stream": "^4.0.0" } }, "sha512-dSvYKdvLsAHCDqPOhIwk/q5CvuWtTB3Dgpoe0uVEFjTzIOAmsQpprX25InCvrvJsirEbu1OHyy67n/kAj1Sw/w=="],
 
     "zod": ["zod@4.6.7", "", {}, "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="],
-
-    "@a2f0/skyline/@a2f0/ct-client": ["@a2f0/ct-client@0.1.2", "", {}, "sha512-EfTVf5ZwcbNLOktMktmiwdp+nQ5GW6y7cVp2Wl9/ZX1yfPw3Gf4mZKqAKOPLC/rf2JsQ5xrV4cx1zPM/Xq22WA=="],
 
     "@commitlint/resolve-extends/global-directory": ["global-directory@5.0.0", "", { "dependencies": { "ini": "6.0.0" } }, "sha512-1pgFdhK3J2LeM+dVf2Pd424yHx2ou338lC0ErNP2hPx4j8eW1Sp0XqSjNxtk6Tc4Kr5wlWtSvz8cn2yb7/SG/w=="],
 
