@@ -81,21 +81,13 @@ See [development](development.md) for migrating the old Husky hook location and
   fitting, dragging, resizing, stacking, and pointer routing in the website browser
   suite when upgrading; keep routed app roots directly inside their existing pane.
 - Keep `@tearleads/client-sdk` exact and verify its published tarball before
-  upgrading Drive. Check the public API and existing browser database schema;
-  the SDK can reject older schemas without migrating them. Agree on preserving
-  local data or requiring fresh browser storage before shipping an incompatible
-  upgrade, and document the recovery steps. Never clear browser data silently.
-  Keep the current SDK pin until the producer supports preserving existing
-  databases: the published 0.1.131 requires `reference_count` in
-  `principal_history_nodes` and changes principal-policy ownership columns.
-  Its `ensureSqlTables` rejects missing required columns instead of migrating
-  them. See the [published SDK](https://www.npmjs.com/package/@tearleads/client-sdk/v/0.1.131)
-  and [storage contract](../packages/drive/README.md#identity-and-persistence).
-  Revisit with an in-place migration and a browser test that opens data written
-  by the currently deployed SDK; a fresh-database test is insufficient.
-  Copy the worker, SQLite WASM, and license from that same installed SDK with
-  Drive's `copy-sdk` script, then verify persistence and attachments in its
-  browser suite.
+  upgrading Drive. Drives made before the upgrade to 0.1.338 are not opened, by
+  the user's decision of 2026-12-24: the SDK hangs on their databases, so
+  [`host.ts`](../packages/drive/src/host.ts) names Drive's storage anew and
+  ignores the old one. Copy the worker, SQLite WASM, and license from that same
+  installed SDK with Drive's `copy-sdk` script, then verify persistence and
+  attachments in its browser suite, and sync and recovery with its
+  [local API test](../packages/drive/README.md#validation).
 - Skyline mounts in an HTMLElement/open shadow root.
   Browser tests wait for the viewer's readiness and inspect its rendered controls,
   canvas and focus. Always destroy on unmount and preserve the dedicated local

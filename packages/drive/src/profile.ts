@@ -100,6 +100,10 @@ function isSession(value: unknown): value is SessionSnapshot {
     isNullableString(value.userId) &&
     typeof value.isAuthenticated === "boolean" &&
     typeof value.isRoot === "boolean" &&
+    typeof value.pendingInitialSignIn === "boolean" &&
+    (value.signInRefusal === null ||
+      value.signInRefusal === "device_removed") &&
+    isNullableString(value.twoFactorDeviceToken) &&
     Array.isArray(value.rootAcknowledgments) &&
     value.rootAcknowledgments.every(
       (entry) =>

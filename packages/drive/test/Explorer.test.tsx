@@ -30,7 +30,9 @@ const makeFolder = (
   effectiveAccessLevel: "write",
   syncState: {
     status: "synced",
+    category: null,
     lastError: null,
+    refusalCode: null,
     pendingAttachmentBytes: 0,
     pendingAttachmentCount: 0,
     pendingUpdateCount: 0,
@@ -162,7 +164,9 @@ test("Explorer renders loading, empty-state variants, folder table, and dialogs"
     const pendingChild = makeFolder("pending", "home", "Projects", {
       syncState: {
         status: "pending",
+        category: null,
         lastError: null,
+        refusalCode: null,
         pendingAttachmentBytes: 0,
         pendingAttachmentCount: 0,
         pendingUpdateCount: 1,
@@ -172,7 +176,9 @@ test("Explorer renders loading, empty-state variants, folder table, and dialogs"
       effectiveAccessLevel: "read",
       syncState: {
         status: "error",
+        category: null,
         lastError: "denied",
+        refusalCode: null,
         pendingAttachmentBytes: 0,
         pendingAttachmentCount: 0,
         pendingUpdateCount: 0,

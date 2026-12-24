@@ -20,6 +20,29 @@ describe("Drive with the published Tearleads SDK", () => {
     await expect($("#drive-recovery")).toBeEnabled();
     await $("button=Back").click();
   });
+  it("starts normally when an earlier SDK's drive is in this browser", async () => {
+    await browser.execute(async () => {
+      // Where those builds kept the drive for https://api.tearleads.com.
+      const name = "a2f0-drive-e77e3bd16af8073b2c1783d6";
+      const root = await navigator.storage.getDirectory();
+      const write = async (path: string[], file: string) => {
+        let directory = root;
+        for (const part of path)
+          directory = await directory.getDirectoryHandle(part, {
+            create: true,
+          });
+        const handle = await directory.getFileHandle(file, { create: true });
+        const stream = await handle.createWritable();
+        await stream.write("not readable by this version");
+        await stream.close();
+      };
+      await write(["tearleads-sqlite", `${name}.db`, ".opaque"], "database");
+      await write(["tearleads", `${name}-identity`], "profile.blob");
+    });
+    await browser.refresh();
+    await expect($("button=Create a drive")).toBeEnabled();
+    await expect($(".drive-error")).not.toBeExisting();
+  });
   it("creates a local identity, folders, documents and files, then restores them after reload", async () => {
     await browser.url("/");
     await expect($("button=Create a drive")).toBeDisplayed();
@@ -156,6 +179,9 @@ describe("Drive with the published Tearleads SDK", () => {
       );
     });
     await $("button=Your identity").click();
+    // A new account needs an agreement to the terms before it can connect.
+    await expect($("button=Connect to Tearleads")).toBeDisabled();
+    await $(".drive-agreement input").click();
     await $("button=Connect to Tearleads").click();
     await expect($(".drive-dialog .drive-error")).toBeDisplayed();
     await $(".drive-dialog button[aria-label='Dismiss message']").click();

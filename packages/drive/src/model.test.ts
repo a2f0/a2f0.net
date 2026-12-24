@@ -17,7 +17,9 @@ const folder = (
   kind: "container",
   syncState: {
     status: "local-only",
+    category: null,
     lastError: null,
+    refusalCode: null,
     pendingAttachmentBytes: 0,
     pendingAttachmentCount: 0,
     pendingUpdateCount: 0,
