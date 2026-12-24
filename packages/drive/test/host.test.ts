@@ -454,7 +454,7 @@ test("a new drive registers with the agreed terms and keeps them for a retry", a
   await host.close();
 });
 
-test("a device removed from its account is not told to check its connection", async () => {
+test("a device removed from its account says so and stops trying to connect", async () => {
   const host = await openDrive(api, () => undefined, { kind: "create" });
   if (!host) throw new Error("Host did not open");
   const { session } = clients[0];
@@ -465,5 +465,10 @@ test("a device removed from its account is not told to check its connection", as
   await expect(host.connect(terms)).rejects.toThrow(
     "This device was removed from your Tearleads account",
   );
+  expect(host.connection.getSnapshot()).toBe(false);
+  for (const listener of networkListeners) listener(false);
+  for (const listener of networkListeners) listener(true);
+  expect(session.login).toHaveBeenCalledTimes(1);
   await host.close();
+  expect(persistedProfile().connect).toBe(false);
 });

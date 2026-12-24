@@ -206,6 +206,14 @@ export async function openDrive(
       for (const listener of connectionListeners) listener();
     };
     cleanup.push(() => connectionListeners.clear());
+    const disconnect = async () => {
+      wantsConnection = false;
+      current.connect = false;
+      notifyConnection();
+      tearleads.session.setSyncEnabled(false);
+      tearleads.session.logout();
+      await persist();
+    };
     const connectOnce = async () => {
       if (closed)
         throw new Error("This drive has closed. Reload to reopen it.");
@@ -216,12 +224,18 @@ export async function openDrive(
         () => closed || !wantsConnection,
       );
       if (authenticated === null) return;
-      if (!authenticated)
+      if (!authenticated) {
+        if (tearleads.session.snapshot.signInRefusal === "device_removed") {
+          // Trying again by itself would only repeat the refusal.
+          await disconnect();
+          throw new Error(
+            "This device was removed from your Tearleads account, so it cannot connect. Your files are still on this device.",
+          );
+        }
         throw new Error(
-          tearleads.session.snapshot.signInRefusal === "device_removed"
-            ? "This device was removed from your Tearleads account, so it cannot connect. Your files are still on this device."
-            : "Could not connect to Tearleads. Check your connection and try again.",
+          "Could not connect to Tearleads. Check your connection and try again.",
         );
+      }
       if (closed || !wantsConnection) {
         tearleads.session.logout();
         return;
@@ -324,14 +338,7 @@ export async function openDrive(
       connect,
       close,
       closed: closedSignal.promise,
-      async disconnect() {
-        wantsConnection = false;
-        current.connect = false;
-        notifyConnection();
-        tearleads.session.setSyncEnabled(false);
-        tearleads.session.logout();
-        await persist();
-      },
+      disconnect,
     };
   } catch (error) {
     await close();
