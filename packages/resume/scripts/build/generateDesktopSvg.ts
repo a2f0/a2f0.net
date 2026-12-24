@@ -1,18 +1,22 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import Color from "color";
-import { registerFont } from "canvas";
-import { JSDOM } from "jsdom";
-
 import { resumeConfiguration } from "@a2f0/shared/configuration";
 import { resume } from "@a2f0/shared/resume";
 import { SVG_FONT_FAMILY } from "@a2f0/shared/svgFont";
 import SvgResumeFactory from "@a2f0/shared/svgResumeFactory";
+import { GlobalFonts } from "@napi-rs/canvas";
+import Color from "color";
+import { JSDOM } from "jsdom";
 
 const packageRoot = resolve(import.meta.dirname, "../..");
-registerFont(resolve(packageRoot, "lib/assets/Arimo.ttf"), {
-  family: SVG_FONT_FAMILY,
-});
+// A missing font isn't an error here, and text would be measured in another one.
+if (
+  !GlobalFonts.registerFromPath(
+    resolve(packageRoot, "lib/assets/Arimo.ttf"),
+    SVG_FONT_FAMILY,
+  )
+)
+  throw new Error("Could not register Arimo.ttf.");
 const dom = new JSDOM("<!DOCTYPE html><html><body></body></html>");
 globalThis.document = dom.window.document;
 

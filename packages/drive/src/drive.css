@@ -78,7 +78,7 @@
 .drive-app button {
   cursor: pointer;
 }
-.drive-app button:disabled {
+.drive-app button:where(:disabled) {
   cursor: default;
   opacity: 0.45;
 }
@@ -163,7 +163,7 @@
 .drive-sidebar :where(nav > button) svg {
   flex-shrink: 0;
 }
-.drive-sidebar :where(nav) > button:hover {
+.drive-sidebar :where(nav) > button:where(:hover) {
   background: var(--drive-sidebar-hover);
 }
 .drive-sidebar :where(nav) > button.is-active {
@@ -376,7 +376,7 @@
   margin-bottom: 10px;
   overflow-wrap: anywhere;
 }
-.drive-main-heading p:last-child {
+.drive-main-heading p:where(:last-child) {
   color: var(--drive-muted);
   font-size: 12px;
   margin: 0;
@@ -476,7 +476,7 @@
   border: 0;
   background: transparent;
 }
-.drive-file-name > span:last-child {
+.drive-file-name > span:where(:last-child) {
   overflow-wrap: anywhere;
 }
 .drive-file-icon {
@@ -921,9 +921,13 @@
     font-size: 10px;
     margin-top: 23px;
   }
-  .drive-main-heading p:last-child {
+  .drive-main-heading p:where(:last-child) {
     font-size: 11px;
     max-width: 175px;
+  }
+  .drive-table th,
+  .drive-table td {
+    padding-inline: 5px;
   }
   .drive-table th:nth-child(3),
   .drive-table td:nth-child(3) {
@@ -931,10 +935,6 @@
   }
   .drive-table th:first-child {
     width: 70%;
-  }
-  .drive-table th,
-  .drive-table td {
-    padding-inline: 5px;
   }
   .drive-empty {
     min-height: 320px;

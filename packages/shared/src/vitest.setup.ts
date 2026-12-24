@@ -1,7 +1,7 @@
-import { createCanvas } from "canvas";
+import { createCanvas } from "@napi-rs/canvas";
 
-// Text measurement goes through a 2D canvas, which jsdom provides only when the
-// canvas package is installed.
+// Text measurement goes through a 2D canvas, which jsdom provides only when
+// @napi-rs/canvas is installed.
 const canvas = createCanvas(800, 600);
 
 global.HTMLCanvasElement = class extends HTMLCanvasElement {};

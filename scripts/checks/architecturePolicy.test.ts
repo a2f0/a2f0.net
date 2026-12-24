@@ -1,9 +1,13 @@
 import { expect, test } from "bun:test";
 import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { write } from "bun";
-import { cruise, type IModule } from "dependency-cruiser";
+import { dirname, join, resolve } from "node:path";
+import { spawnSync, write } from "bun";
+import type {
+  ICruiseOptions,
+  ICruiseResult,
+  IModule,
+} from "dependency-cruiser";
 
 import {
   CRUISE_OPTIONS,
@@ -49,10 +53,23 @@ const SOURCES = {
   "packages/drive/app.test.ts":
     'import { helper } from "@a2f0/testing/helper";\nimport { drive } from "./app";\nexport const check = helper + drive;\n',
   "packages/testing/helper.ts": "export const helper = 1;\n",
+  // A type named by its import alone, of a workspace outside shared's layers.
+  "packages/shared/types.ts":
+    'export type Site = typeof import("@a2f0/demo/site");\n',
   // A root script importing app code by a relative path.
   "scripts/tool.ts":
     'import { a } from "../packages/shared/a";\nexport const tool = a;\n',
 };
+
+const cruise = (files: string[], options: ICruiseOptions) =>
+  spawnSync(
+    ["node", "--import", "tsx", resolve(import.meta.dir, "cruiseSources.ts")],
+    {
+      cwd: import.meta.dir,
+      stdin: Buffer.from(JSON.stringify([files, options])),
+      timeout: 60_000,
+    },
+  );
 
 test("the rules catch each kind of violation", async () => {
   // The real path, as dependency-cruiser resolves through symlinks such as
@@ -86,12 +103,13 @@ test("the rules catch each kind of violation", async () => {
       await write(join(fixture, path), source);
     }
 
-    const { output } = await cruise(Object.keys(SOURCES), {
+    const { exitCode, stderr, stdout } = cruise(Object.keys(SOURCES), {
       ...CRUISE_OPTIONS,
       baseDir: fixture,
     });
-    if (typeof output === "string") throw new Error(output);
-    const violations = output.summary.violations.map(
+    expect(exitCode, stderr.toString()).toBe(0);
+    const graph: ICruiseResult = JSON.parse(stdout.toString());
+    const violations = graph.summary.violations.map(
       ({ rule, from, to }) => `${rule.name}: ${from} → ${to}`,
     );
     // dependency-cruiser reports each cycle once, from its first module.
@@ -104,12 +122,19 @@ test("the rules catch each kind of violation", async () => {
       "not-to-dev-dep: packages/website/app.ts → node_modules/dev-only/index.js",
       "resume-imports-only-its-layers: packages/resume/page.ts → packages/demo/site.ts",
       "scripts-do-not-import-workspaces: scripts/tool.ts → packages/shared/a.ts",
+      "shared-imports-only-its-layers: packages/shared/types.ts → packages/demo/site.ts",
       "testing-only-in-development: packages/drive/app.ts → packages/testing/helper.ts",
     ]);
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }
-});
+}, 60_000);
+
+test("a cruise that finds no TypeScript modules fails", () => {
+  const { exitCode, stderr } = cruise(["../../commitlint.config.mjs"], {});
+  expect(exitCode).not.toBe(0);
+  expect(stderr.toString()).toContain("found no TypeScript modules");
+}, 60_000);
 
 // A module importing each of the given resolved paths.
 const importer = (source: string, ...resolved: string[]) =>

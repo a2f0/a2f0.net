@@ -1,16 +1,17 @@
 // Checks the imports of the source files in the workspaces and the root scripts
-// against the rules in architecturePolicy.ts.
-import { execFileSync } from "node:child_process";
+// against the rules in architecturePolicy.ts. Runs in Node (see
+// cruiseSources.ts).
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { spawnSync } from "bun";
-import { cruise, format } from "dependency-cruiser";
+import { format } from "dependency-cruiser";
 
 import {
   CRUISE_OPTIONS,
   findGraphViolations,
   type WorkspaceManifest,
 } from "./architecturePolicy";
+import { cruiseSources } from "./cruiseSources";
 
 const root = resolve(import.meta.dirname, "../..");
 const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
@@ -28,16 +29,19 @@ function gitOptions() {
     delete env[name];
   }
   const identity = [
-    "git",
     "rev-parse",
     "--path-format=absolute",
     "--show-toplevel",
     "--absolute-git-dir",
     "--git-common-dir",
   ];
-  const target = spawnSync(identity, { cwd: root, env });
-  const caller = spawnSync(identity);
-  if (target.success && caller.success && target.stdout.equals(caller.stdout)) {
+  const target = spawnSync("git", identity, { cwd: root, env });
+  const caller = spawnSync("git", identity);
+  if (
+    target.status === 0 &&
+    caller.status === 0 &&
+    target.stdout.equals(caller.stdout)
+  ) {
     return { cwd: process.cwd(), env: process.env };
   }
   return { cwd: root, env };
@@ -48,8 +52,8 @@ function gitOptions() {
 // skipped.
 const sourceFiles = (): string[] => {
   const git = spawnSync(
+    "git",
     [
-      "git",
       "ls-files",
       "-z",
       "--full-name",
@@ -62,7 +66,7 @@ const sourceFiles = (): string[] => {
     ],
     gitOptions(),
   );
-  if (!git.success) throw new Error(git.stderr.toString());
+  if (git.status !== 0) throw new Error(git.stderr.toString());
   return git.stdout
     .toString()
     .split("\0")
@@ -82,10 +86,7 @@ const checkArchitecture = async (): Promise<boolean> => {
   const paths = sourceFiles();
   process.chdir(root);
   const files = paths.filter((path) => SOURCE_FILE.test(path));
-  const { output: graph } = await cruise(files, CRUISE_OPTIONS);
-  if (typeof graph === "string") {
-    throw new Error("dependency-cruiser returned a report, not a graph");
-  }
+  const graph = await cruiseSources(files, CRUISE_OPTIONS);
   const report = await format(graph, { outputType: "err" });
   const graphViolations = findGraphViolations(
     graph.modules,

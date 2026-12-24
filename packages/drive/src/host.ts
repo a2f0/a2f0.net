@@ -37,8 +37,7 @@ export interface DriveHost {
 }
 
 export type OpenDriveInput =
-  | { kind: "create" }
-  | { kind: "import"; seedPhrase: string };
+  { kind: "create" } | { kind: "import"; seedPhrase: string };
 
 export async function openDrive(
   apiBaseUrl: string,

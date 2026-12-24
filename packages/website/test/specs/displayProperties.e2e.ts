@@ -37,7 +37,7 @@ const wallpaper = () =>
     );
     if (!layer) return null;
     return {
-      id: layer.dataset["wallpaper"],
+      id: layer.dataset.wallpaper,
       mask: getComputedStyle(layer, "::before").maskImage,
     };
   });

@@ -3,8 +3,7 @@
  * pointing at another menu opens that one instead.
  */
 export type MenuBarState =
-  | { status: "closed" }
-  | { status: "open"; menu: string };
+  { status: "closed" } | { status: "open"; menu: string };
 
 export type MenuBarEvent =
   /** A menu's button was pressed: it opens, or closes when already open. */

@@ -13,9 +13,9 @@
   "devDependencies": {
     "@happy-dom/global-registrator": "21.0.4",
     "@types/bun": "1.5.0",
-    "@wdio/globals": "10.1.0",
-    "@wdio/mocha-framework": "10.1.0",
-    "axe-core": "4.14.0",
-    "typescript": "7.0.2"
+    "@wdio/globals": "10.2.0",
+    "@wdio/mocha-framework": "10.2.0",
+    "axe-core": "4.14.1",
+    "typescript": "7.1.2"
   }
 }

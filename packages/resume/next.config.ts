@@ -1,6 +1,9 @@
 export default {
   output: "export",
   transpilePackages: ["@a2f0/shared"],
+  agentRules: false,
+  // Without this, `next dev` still writes an AGENTS.md about security upgrades.
+  experimental: { agentUpgrade: false },
   compiler: {
     styledComponents: true,
   },

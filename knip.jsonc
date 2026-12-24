@@ -12,36 +12,22 @@
         "src/**/*.test.tsx"
       ],
       "project": ["**/*.{ts,tsx}"],
-      "ignoreDependencies": ["@types/mocha", "@wdio/local-runner"]
+      "ignoreDependencies": ["@types/mocha"]
     },
     ".": {
       "project": "scripts/**/*.ts",
       // Reuse Knip's shell-hook scanner for the shared installer's sources.
       "husky": {
         "config": ["scripts/git/hooks/*"]
-      },
-      // dependency-cruiser loads swc to parse TypeScript, as TypeScript 7 has
-      // no JavaScript API for it.
-      "ignoreDependencies": ["@swc/core"]
+      }
     },
     "packages/resume": {
-      "entry": [
-        "pages/**/*.tsx",
-        "wdio.shared.conf.ts",
-        "wdio.headless.conf.ts",
-        "test/specs/*.e2e.ts",
-        "scripts/**/*.ts"
-      ],
+      "entry": ["pages/**/*.tsx", "test/specs/*.e2e.ts", "scripts/**/*.ts"],
       "project": "**/*.{ts,tsx,mjs}",
-      "ignoreDependencies": [
-        "@types/mocha",
-        "@wdio/local-runner",
-        "@wdio/spec-reporter"
-      ]
+      "ignoreDependencies": ["@types/mocha"]
     },
     "packages/demo": {
-      "entry": ["src/main.ts", "src/**/*.test.ts", "test/**/*.ts"],
-      "ignoreDependencies": ["@wdio/local-runner"]
+      "entry": ["src/main.ts", "src/**/*.test.ts", "test/**/*.ts"]
     },
     "packages/shared": {
       "project": ["src/**/*.ts"]
@@ -52,7 +38,7 @@
     "packages/website": {
       "entry": ["pages/**/*.tsx", "test/specs/*.e2e.ts", "**/*.test.tsx"],
       "project": ["**/*.{ts,tsx}"],
-      "ignoreDependencies": ["@types/mocha", "@wdio/local-runner"]
+      "ignoreDependencies": ["@types/mocha"]
     }
   }
 }

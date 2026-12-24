@@ -113,37 +113,18 @@ See [development](development.md) for migrating the old Husky hook location and
   group. A patched Sharp resolution requires native ABI and offline Miniflare
   SVG-to-PNG behavior proof, plus the authenticated deployment preview.
 
-## Security overrides and patches
+## Security overrides and advisories
 
-The `smol-toml` 1.9 security fix returns objects with null prototypes.
-Markdownlint 0.42.0 otherwise drops nested TOML rule options through an
-`instanceof Object` check. Its narrow Bun-managed patch accepts those objects
-while preserving options, `enabled` and warning `severity`. The real CLI
-regression is `scripts/checks/markdownlintCompatibility.test.ts`. Remove the patch only
-when an upstream owning Markdownlint release passes that regression unpatched.
-The owner now resolves `smol-toml` 1.9.1 directly, so no parser override is
-needed. Keep verifying the real CLI regression and the resolved graph when
-updating that owner.
+Markdownlint needs no override or patch while
+`scripts/checks/markdownlintCompatibility.test.ts` passes. It checks the real
+CLI after two past security fixes: `smol-toml`'s null-prototype objects must keep
+nested TOML rule options, `enabled`, and warning `severity`, and `re2js` must
+match [repeated lookbehinds](https://github.com/advisories/GHSA-gg6h-894w-4m9c)
+quickly. Run it when updating `markdownlint-cli2`.
+
 Mocha's own compatible range resolves `serialize-javascript`'s fixed
 7.1.3-or-newer patch line, so it needs no override. Recheck that resolution
 when changing Mocha.
-
-The narrow `re2js` 2.8.7 override replaces Markdownlint's exact 2.8.6 dependency
-with the [repeated-lookbehind security fix](https://github.com/advisories/GHSA-gg6h-894w-4m9c).
-It preserves the engine's public API and requires Node 20 or later, covered by
-our runtime pin. `markdownlintCompatibility.test.ts` resolves through the real
-CLI/Markdownlint owner and exercises dense repeated lookbehind matches in a
-bounded subprocess, alongside the real CLI's rule options and severity checks.
-Remove the override when Markdownlint owns a fixed engine and those checks pass
-without it. Do not use it to force an unrelated engine major.
-
-The `cross-spawn` 7.1.2 override replaces the 7.0.6 that `@wdio/cli` (through
-`create-wdio`) and `start-server-and-test` (through `execa`) resolve, both
-dev-only owners whose `^7.0.3` ranges admit it. 7.0.x carries a
-[command-injection advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
-for batch files spawned on Windows, which fails CI's critical `bun audit`.
-Remove the override when every owner resolves 7.1.0 or later by itself and
-`bun audit --audit-level=critical` passes without it.
 
 WebdriverIO 10 uses Puppeteer browser downloads without the former `basic-ftp`
 and `extract-zip` dependency path. Puppeteer's downloader uses the system `unzip`
@@ -158,18 +139,22 @@ held owner groups; it does not establish today's exposure or available fixes.
 
 The remaining advisory constraints need their owning packages updated:
 
-- `markdownlint-cli2` still owns Markdownlint 0.42.0 and
-  `micromark-extension-math` with KaTeX 0.16. KaTeX's
+- Markdownlint owns `micromark-extension-math` with KaTeX 0.16. KaTeX's
   [prototype-pollution gadget fix](https://github.com/advisories/GHSA-238p-pmpm-9mq7)
-  starts at 0.18.2. Revisit when that owner accepts the fixed release; verify
-  the real Markdownlint CLI and its TOML regression before removing its patch.
-- WebdriverIO and Mocha still require `glob` 13 and `minimatch` 10. The
-  [glob cancellation fix](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4)
-  starts at 14.0.2; the
-  [minimatch pattern-amplification fix](https://github.com/advisories/GHSA-g3hv-75wg-m249)
-  starts at 11.0.1. These are outside the owners' compatible ranges, so do not
-  force global major overrides. Revisit when supported owners adopt the fixes,
-  then run the complete browser discovery and lint checks.
+  starts at 0.18.2.
+- Mocha requires `glob` 13 and `minimatch` 10, which WebdriverIO's `readdir-glob`
+  also requires. The [glob](https://github.com/advisories/GHSA-qxr8-q827-836c)
+  fix starts at 14.0.6, and the minimatch
+  [amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249) and
+  [escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4) fixes at 11.0.1
+  and 11.0.8.
+- WebdriverIO's Cheerio requires `css-what` 6, `domutils` 3, and `parse5` 7. Their
+  fixes start at [8.1.0](https://github.com/advisories/GHSA-2xp8-p559-r942),
+  [4.1.0](https://github.com/advisories/GHSA-42h4-gpjh-8xhf), and
+  [8.1.1](https://github.com/advisories/GHSA-wp8c-jm64-5g84).
+
+These fixes are outside the owners' ranges, so do not force them with overrides.
+Revisit when the owners adopt them, then run the browser suites and lint checks.
 
 ## Worker preview
 
