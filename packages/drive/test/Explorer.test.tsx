@@ -184,11 +184,22 @@ test("Explorer renders loading, empty-state variants, folder table, and dialogs"
         pendingUpdateCount: 0,
       },
     });
+    const blockedChild = makeFolder("blocked", "home", "Receipts", {
+      syncState: {
+        status: "blocked",
+        category: null,
+        lastError: null,
+        refusalCode: null,
+        pendingAttachmentBytes: 0,
+        pendingAttachmentCount: 0,
+        pendingUpdateCount: 1,
+      },
+    });
     const refreshGate = Promise.withResolvers<void>();
     const tableHost = makeExplorerHost(
       {
         ready: true,
-        containers: [home, pendingChild, readOnlyChild],
+        containers: [home, pendingChild, readOnlyChild, blockedChild],
         linkedContainerIdsByDocumentId: new Map(),
         documentSummariesByContainerId: new Map([
           [
@@ -207,6 +218,7 @@ test("Explorer renders loading, empty-state variants, folder table, and dialogs"
     expect(element.textContent).toContain("Folder · Pending");
     expect(element.textContent).toContain("Archive");
     expect(element.textContent).toContain("Folder · Sync error");
+    expect(element.textContent).toContain("Folder · Sync blocked");
     expect(element.textContent).toContain("Plan");
     expect(findButton(element, "Rename Projects").disabled).toBe(false);
     expect(findButton(element, "Rename Archive").disabled).toBe(true);

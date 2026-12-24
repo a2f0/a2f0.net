@@ -21,6 +21,8 @@ describe("Drive with the published Tearleads SDK", () => {
     await $("button=Back").click();
   });
   it("starts normally when an earlier SDK's drive is in this browser", async () => {
+    await browser.reloadSession();
+    await browser.url("/");
     await browser.execute(async () => {
       // Where those builds kept the drive for https://api.tearleads.com.
       const name = "a2f0-drive-e77e3bd16af8073b2c1783d6";
@@ -41,7 +43,11 @@ describe("Drive with the published Tearleads SDK", () => {
     });
     await browser.refresh();
     await expect($("button=Create a drive")).toBeEnabled();
+    // Creating the new drive must not reach for the old one's files either.
+    await $("button=Create a drive").click();
+    await expect($("button=New folder")).toBeEnabled({ wait: 30000 });
     await expect($(".drive-error")).not.toBeExisting();
+    await browser.reloadSession();
   });
   it("creates a local identity, folders, documents and files, then restores them after reload", async () => {
     await browser.url("/");

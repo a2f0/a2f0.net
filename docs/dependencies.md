@@ -82,7 +82,7 @@ See [development](development.md) for migrating the old Husky hook location and
   suite when upgrading; keep routed app roots directly inside their existing pane.
 - Keep `@tearleads/client-sdk` exact and verify its published tarball before
   upgrading Drive. Drives made before the upgrade to 0.1.338 are not opened, by
-  the user's decision of 2026-12-24: the SDK hangs on their databases, so
+  the project owner's decision of 2026-12-24: the SDK hangs on their databases, so
   [`host.ts`](../packages/drive/src/host.ts) names Drive's storage anew and
   ignores the old one. Copy the worker, SQLite WASM, and license from that same
   installed SDK with Drive's `copy-sdk` script, then verify persistence and

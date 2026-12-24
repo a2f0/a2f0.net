@@ -218,7 +218,9 @@ export async function openDrive(
       if (authenticated === null) return;
       if (!authenticated)
         throw new Error(
-          "Could not connect to Tearleads. Check your connection and try again.",
+          tearleads.session.snapshot.signInRefusal === "device_removed"
+            ? "This device was removed from your Tearleads account, so it cannot connect. Your files are still on this device."
+            : "Could not connect to Tearleads. Check your connection and try again.",
         );
       if (closed || !wantsConnection) {
         tearleads.session.logout();

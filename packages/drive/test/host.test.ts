@@ -453,3 +453,17 @@ test("a new drive registers with the agreed terms and keeps them for a retry", a
   expect(host.needsRegistration()).toBe(false);
   await host.close();
 });
+
+test("a device removed from its account is not told to check its connection", async () => {
+  const host = await openDrive(api, () => undefined, { kind: "create" });
+  if (!host) throw new Error("Host did not open");
+  const { session } = clients[0];
+  session.login.mockImplementationOnce(async () => {
+    session.snapshot = { ...session.snapshot, signInRefusal: "device_removed" };
+    return false;
+  });
+  await expect(host.connect(terms)).rejects.toThrow(
+    "This device was removed from your Tearleads account",
+  );
+  await host.close();
+});
