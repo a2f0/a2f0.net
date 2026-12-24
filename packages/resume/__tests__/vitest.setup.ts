@@ -1,5 +1,5 @@
+import { createCanvas } from "@napi-rs/canvas";
 import { cleanup } from "@testing-library/react";
-import { createCanvas } from "canvas";
 import { afterEach } from "vitest";
 
 const canvas = createCanvas(800, 600);

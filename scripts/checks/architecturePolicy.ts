@@ -139,8 +139,8 @@ const FORBIDDEN_RULES: IForbiddenRuleType[] = [
 export const CRUISE_OPTIONS: ICruiseOptions = {
   ruleSet: { forbidden: FORBIDDEN_RULES },
   validate: true,
-  // TypeScript 7 has no JavaScript API for dependency-cruiser to parse with.
-  parser: "swc",
+  // See type-only imports too, as no-circular and the layer rules expect.
+  tsPreCompilationDeps: true,
   // Keep npm packages as leaves, so the rules see their declarations without
   // walking their code.
   doNotFollow: { path: "node_modules" },

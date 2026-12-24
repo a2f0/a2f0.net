@@ -11,6 +11,9 @@ import {
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 
+// As check:architecture runs it, from directories that cannot resolve tsx.
+const tsx = ["--import", import.meta.resolve("tsx")];
+
 test("repository checks diagnose the nested checkout when run from its parent", async () => {
   const caller = await mkdtemp(join(tmpdir(), "script checks "));
   const project = join(caller, "checkouts/site ");
@@ -33,6 +36,7 @@ test("repository checks diagnose the nested checkout when run from its parent", 
     for (const script of [
       "checkArchitecture",
       "architecturePolicy",
+      "cruiseSources",
       "checkPinnedDependencies",
     ]) {
       await copyFile(
@@ -48,7 +52,7 @@ test("repository checks diagnose the nested checkout when run from its parent", 
     await writeFile(join(project, ".gitignore"), "node_modules\n");
     await writeFile(
       join(project, "package.json"),
-      '{"dependencies":{"example":"^1.0.0"}}',
+      '{"type":"module","dependencies":{"example":"^1.0.0"}}',
     );
     // Keep Git hooks in the calling checkout from redirecting Git to their index.
     const env = Object.fromEntries(
@@ -67,8 +71,8 @@ test("repository checks diagnose the nested checkout when run from its parent", 
       encoding: "utf8",
     } as const;
     const architecture = spawnSync(
-      process.execPath,
-      [relative(caller, join(scripts, "checkArchitecture.ts"))],
+      "node",
+      [...tsx, relative(caller, join(scripts, "checkArchitecture.ts"))],
       options,
     );
     expect(architecture.status).toBe(1);
@@ -100,8 +104,8 @@ test("repository checks diagnose the nested checkout when run from its parent", 
       env: hookEnv,
     });
     const localHook = spawnSync(
-      process.execPath,
-      ["scripts/checks/checkArchitecture.ts"],
+      "node",
+      [...tsx, "scripts/checks/checkArchitecture.ts"],
       { cwd: project, env: hookEnv, encoding: "utf8" },
     );
     expect(localHook.stderr).toContain(
@@ -110,8 +114,8 @@ test("repository checks diagnose the nested checkout when run from its parent", 
     expect(localHook.stderr).not.toContain("packages/generated");
     // A foreign Git directory can explicitly point its worktree at this project.
     const foreignIndex = spawnSync(
-      process.execPath,
-      [relative(caller, join(scripts, "checkArchitecture.ts"))],
+      "node",
+      [...tsx, relative(caller, join(scripts, "checkArchitecture.ts"))],
       {
         ...options,
         env: {

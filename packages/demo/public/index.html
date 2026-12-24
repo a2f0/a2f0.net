@@ -274,7 +274,7 @@
       /* Tools read like links: white on hover, with no pressed look beyond
          the chosen mode, which stays white. The play button has nothing to
          play in the static ASCII. */
-      .tool:enabled:hover,
+      .tool:enabled:where(:hover),
       .tool:focus-visible,
       .mode[aria-pressed="true"] {
         color: #fff;

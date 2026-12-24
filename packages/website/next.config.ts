@@ -4,6 +4,8 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
 const nextConfig: NextConfig = {
   output: "export",
   agentRules: false,
+  // Without this, `next dev` still writes an AGENTS.md about security upgrades.
+  experimental: { agentUpgrade: false },
   transpilePackages: ["@a2f0/demo", "@a2f0/shared"],
   webpack: (config) => {
     // `?raw` imports a file's text, such as the demo's index.html.

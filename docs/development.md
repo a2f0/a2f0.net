@@ -47,7 +47,11 @@ demo, Drive, and `packages/shared` import no other workspace, the resume imports
 `packages/testing` holds the test helpers several apps share, and only tests
 may import it. The push gate and CI run it
 after [Knip](https://knip.dev), which reports unused files, dependencies, and
-exports.
+exports. `check:architecture` runs in Node, because the TypeScript API that
+dependency-cruiser parses with
+[crashes in Bun](https://github.com/oven-sh/bun/issues/39747). Import only types
+from dependency-cruiser in code that Bun runs: loading it there starts a
+compiler process that never exits.
 
 `bun run compile`, `bun run unit`, and `bun run build` run each workspace's
 script through [Turborepo](https://turborepo.com), in parallel, and cache the

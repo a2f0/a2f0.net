@@ -8,12 +8,9 @@
     "packages/*"
   ],
   "overrides": {
-    "@types/node": "26.6.6",
-    "cross-spawn": "7.1.2",
-    "re2js": "2.8.7"
+    "@types/node": "26.6.12"
   },
   "trustedDependencies": [
-    "canvas",
     "esbuild",
     "sharp",
     "workerd"
@@ -34,7 +31,7 @@
     "lint": "biome lint --error-on-warnings",
     "lint:md": "markdownlint-cli2",
     "check:dependencies": "node --import tsx scripts/checks/checkPinnedDependencies.ts",
-    "check:architecture": "bun scripts/checks/checkArchitecture.ts",
+    "check:architecture": "node --import tsx scripts/checks/checkArchitecture.ts",
     "check:pushed-commits": "bun scripts/git/commitlintPushed.ts",
     "compile": "bun run compile:scripts && turbo run compile",
     "fix": "biome . --fix",
@@ -67,21 +64,17 @@
   },
   "devDependencies": {
     "@a2f0/agent-tool": "0.1.109",
-    "@biomejs/biome": "2.6.4",
-    "@commitlint/cli": "21.2.4",
-    "@commitlint/config-conventional": "21.2.4",
-    "@swc/core": "1.16.21",
+    "@biomejs/biome": "2.6.12",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@types/bun": "1.5.0",
-    "dependency-cruiser": "18.7.2",
+    "dependency-cruiser": "18.9.1",
     "jsonc-parser": "3.3.1",
-    "knip": "6.44.1",
-    "lint-staged": "17.6.0",
-    "markdownlint-cli2": "0.24.0",
-    "tsx": "4.23.15",
-    "turbo": "2.11.10",
-    "typescript": "7.0.2"
-  },
-  "patchedDependencies": {
-    "markdownlint@0.42.0": "patches/markdownlint@0.42.0.patch"
+    "knip": "6.58.0",
+    "lint-staged": "17.7.1",
+    "markdownlint-cli2": "0.25.0",
+    "tsx": "4.23.16",
+    "turbo": "2.11.17",
+    "typescript": "7.1.2"
   }
 }
