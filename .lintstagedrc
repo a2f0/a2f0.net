@@ -1,4 +1,9 @@
 {
-  "!(*.ico|*.ttf|*.woff|*.woff2)": [ "scripts/checks/endOfFileFixer.sh", "scripts/checks/trailingWhitespace.sh" ],
-  "*.md": [ "markdownlint-cli2 --fix" ]
+  "!(*.ico|*.ttf|*.woff|*.woff2)": [
+    "scripts/checks/endOfFileFixer.sh",
+    "scripts/checks/trailingWhitespace.sh"
+  ],
+  "{*.md,!(.agents|.claude)/**/*.md,.agents/*.md,.agents/!(skills)/**/*.md,.claude/*.md,.claude/!(skills)/**/*.md}": [
+    "markdownlint-cli2 --fix"
+  ]
 }
