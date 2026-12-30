@@ -4,7 +4,7 @@ import {
   StartMenu,
   type StartMenuItem,
   useLauncherNavigationActions,
-  useScreensaver,
+  useOptionalScreensaver,
   useWindowActions,
   useWindowStateData,
 } from "@tearleads/windowing";
@@ -35,10 +35,11 @@ export default function Taskbar() {
   const { windows } = useWindowStateData();
   const { restore } = useWindowActions();
   const { openMiniApp } = useLauncherNavigationActions();
-  const { start } = useScreensaver();
+  const startScreensaver = useOptionalScreensaver()?.start;
   const front = findTopWindow(windows, (entry) => !entry.minimized);
 
-  // Desktop context-menu actions also belong here for keyboard access.
+  // Desktop context-menu actions also belong here for keyboard access. The
+  // screensaver is left out where the computer cannot run it.
   const startItems = useMemo(
     (): StartMenuItem[] => [
       ...MINI_APP_ORDER.map(
@@ -49,14 +50,18 @@ export default function Taskbar() {
           onSelect: () => openMiniApp({ appId }),
         }),
       ),
-      {
-        icon: SparkleIcon,
-        id: "screensaver",
-        label: "Start Screensaver",
-        onSelect: start,
-      },
+      ...(startScreensaver
+        ? [
+            {
+              icon: SparkleIcon,
+              id: "screensaver",
+              label: "Start Screensaver",
+              onSelect: startScreensaver,
+            },
+          ]
+        : []),
     ],
-    [openMiniApp, start],
+    [openMiniApp, startScreensaver],
   );
 
   return (

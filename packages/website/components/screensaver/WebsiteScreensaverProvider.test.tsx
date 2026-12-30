@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
-import { type ScreensaverControls, useScreensaver } from "@tearleads/windowing";
+import {
+  type ScreensaverControls,
+  useOptionalScreensaver,
+} from "@tearleads/windowing";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
@@ -14,11 +17,11 @@ import {
 let root: Root | undefined;
 let container: HTMLDivElement;
 let preference: ScreensaverPreference;
-let controls: ScreensaverControls;
+let controls: ScreensaverControls | null;
 
 function Probe() {
   preference = useScreensaverPreference();
-  controls = useScreensaver();
+  controls = useOptionalScreensaver();
   return <span>{preference.choice}</span>;
 }
 
@@ -28,8 +31,7 @@ beforeEach(() => {
   localStorage.clear();
   container = document.createElement("div");
   document.body.append(container);
-  // Selection tests exercise the real provider without starting canvas work.
-  spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  stubGraphics("Apple GPU");
 });
 afterEach(async () => {
   await act(async () => root?.unmount());
@@ -38,6 +40,15 @@ afterEach(async () => {
   mock.restore();
   localStorage.clear();
 });
+
+// Exercises the real provider on a browser with the given WebGL renderer, or
+// with no WebGL, without starting any 2D canvas work.
+function stubGraphics(renderer: string | null) {
+  const webgl = { getExtension: () => null, getParameter: () => renderer };
+  spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(((
+    type: string,
+  ) => (type === "webgl" && renderer ? webgl : null)) as never);
+}
 
 async function mount() {
   root = createRoot(container);
@@ -113,9 +124,21 @@ test("every choice mounts only on start and leaves through the shared provider",
   ][]) {
     await act(async () => preference.setChoice(choice));
     expect(document.querySelector("canvas")).toBeNull();
-    await act(async () => controls.start());
+    await act(async () => controls?.start());
     expect(document.querySelector(selector)).not.toBeNull();
-    await act(async () => controls.stop());
+    await act(async () => controls?.stop());
     expect(document.querySelector("canvas")).toBeNull();
   }
 });
+
+test.each([null, "Google SwiftShader"])(
+  "renderer %s offers no screensaver but keeps the saved choice",
+  async (renderer) => {
+    stubGraphics(renderer);
+    localStorage.setItem(SCREENSAVER_STORAGE_KEY, "galaxy");
+    await mount();
+    expect(container.textContent).toBe("galaxy");
+    expect(controls).toBeNull();
+    expect(localStorage.getItem(SCREENSAVER_STORAGE_KEY)).toBe("galaxy");
+  },
+);

@@ -318,10 +318,34 @@ export const frontWindowApp = async () =>
     }),
   );
 
+/**
+ * Answers the page's check for graphics acceleration from the next load on, so
+ * the screensaver is offered, or not, whatever machine runs the browser. Only
+ * that check asks WebGL to refuse slow rendering; Skyline's scene still draws.
+ */
+export const stubGraphicsAcceleration = (accelerated: boolean) =>
+  browser.addInitScript((accelerated: boolean) => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      options?: WebGLContextAttributes,
+    ) {
+      if (!options?.failIfMajorPerformanceCaveat) {
+        return getContext.call(this, type, options);
+      }
+      return accelerated
+        ? { getExtension: () => null, getParameter: () => "Test GPU" }
+        : null;
+    } as typeof getContext;
+  }, accelerated);
+
 // Every desktop spec starts each test from a loaded windowed desktop, with
 // the windows it opens on load, the skyline and the resume, and the resume
-// drawn.
+// drawn, on a computer that can run the screensaver.
 export const useDesktop = () => {
+  before(() => stubGraphicsAcceleration(true));
+
   beforeEach(async () => {
     await browser.setViewport({ width: 1440, height: 900 });
     await browser.url("/");

@@ -1,5 +1,6 @@
 import {
   DisplayProperties,
+  useOptionalScreensaver,
   useStartMenuPreferences,
   useSystemTray,
   useTheme,
@@ -28,6 +29,8 @@ import type { MiniAppProps } from "../types";
 // shorter than that, such as 1440x900's, clamps the window and scrolls the
 // rest.
 const DISPLAY_PROPERTIES_SIZE = { width: 420, height: 790 };
+// The same without the screensaver, where the computer cannot run one.
+const SIZE_WITHOUT_SCREENSAVER = { width: 420, height: 725 };
 
 // Forgets the visitor's choices, so a later change to the defaults reaches
 // them as it does a new visitor. Storage that is unavailable or throws holds
@@ -74,32 +77,45 @@ function ResetDefaultsButton() {
 }
 
 /**
- * Shared wallpaper/theme settings plus the site's screensaver choices.
- * Both desktop and taskbar Start Screensaver actions use this selection.
+ * The site's screensaver choices, which both desktop and taskbar Start
+ * Screensaver actions use.
+ */
+function ScreensaverChoices() {
+  const { choice, setChoice } = useScreensaverPreference();
+  const name = useId();
+  return (
+    <fieldset className="display-properties-screensaver">
+      <legend>Screensaver</legend>
+      {(Object.keys(SCREENSAVERS) as ScreensaverChoice[]).map((id) => (
+        <label key={id}>
+          <input
+            type="radio"
+            name={name}
+            value={id}
+            checked={choice === id}
+            onChange={() => setChoice(id)}
+          />
+          {SCREENSAVERS[id].label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/**
+ * Shared wallpaper/theme settings plus the screensaver choices, which are left
+ * out where the computer cannot run a screensaver.
  */
 export function DisplayPropertiesApp({ onLoad }: MiniAppProps) {
-  useWindowContentSize(DISPLAY_PROPERTIES_SIZE);
+  const hasScreensaver = useOptionalScreensaver() !== null;
+  useWindowContentSize(
+    hasScreensaver ? DISPLAY_PROPERTIES_SIZE : SIZE_WITHOUT_SCREENSAVER,
+  );
   useEffect(() => onLoad(), [onLoad]);
-  const { choice, setChoice } = useScreensaverPreference();
-  const screensaverName = useId();
   return (
     <div className="display-properties-window" data-ct-app="display-properties">
       <DisplayProperties />
-      <fieldset className="display-properties-screensaver">
-        <legend>Screensaver</legend>
-        {(Object.keys(SCREENSAVERS) as ScreensaverChoice[]).map((id) => (
-          <label key={id}>
-            <input
-              type="radio"
-              name={screensaverName}
-              value={id}
-              checked={choice === id}
-              onChange={() => setChoice(id)}
-            />
-            {SCREENSAVERS[id].label}
-          </label>
-        ))}
-      </fieldset>
+      {hasScreensaver && <ScreensaverChoices />}
       <ResetDefaultsButton />
     </div>
   );
