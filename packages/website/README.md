@@ -87,12 +87,17 @@ clicks, touch, or other keys dismiss it after a two-second launch grace period.
 Windows stay mounted underneath.
 A choice made in routed Display Properties applies when the desktop is active.
 
-Where the browser draws without a graphics card, because its graphics
-acceleration is off or the computer has none, neither menu offers Start
-Screensaver and Display Properties leaves out the choice.
-[`hasGraphicsAcceleration`](components/screensaver/graphicsAcceleration.ts)
-checks once as the page loads, so turning acceleration back on takes a reload.
-A saved choice is kept.
+Where a screensaver cannot animate, neither menu offers Start Screensaver and
+Display Properties leaves out the choice. A saved choice is kept. There are two
+such cases:
+
+- The visitor's system asks for reduced motion, as some desktops do when their
+  own animations are off (Cinnamon's desktop effects, for one). The controls
+  follow the setting while the page is open.
+- The browser draws without a graphics card, because its graphics acceleration
+  is off or the computer has none.
+  [`hasGraphicsAcceleration`](components/screensaver/graphicsAcceleration.ts)
+  checks once as the page loads, so turning acceleration back on takes a reload.
 
 Lasers comes from `@tearleads/windowing`; the site owns
 [`GalaxyScreensaver`](components/screensaver/GalaxyScreensaver.tsx), a slowly
@@ -100,8 +105,8 @@ rotating grayscale spiral galaxy, and
 [`MatrixRainScreensaver`](components/screensaver/MatrixRainScreensaver.tsx),
 the demo's code rain falling without end, each drop that leaves the screen
 followed by a new one. Windowing's pluggable `ScreensaverProvider` owns the
-overlay and input lifecycle for all of them. Reduced motion shows static
-artwork. Launching is manual, from the windowed desktop, not an idle timer or
+overlay and input lifecycle for all of them. Reduced motion turned on while one
+runs leaves static artwork. Launching is manual, from the windowed desktop, not an idle timer or
 a lock screen; the site has no PIN.
 
 On phones, tablets, and windows narrower than 1024px, the desktop gives way to

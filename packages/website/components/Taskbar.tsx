@@ -4,7 +4,6 @@ import {
   StartMenu,
   type StartMenuItem,
   useLauncherNavigationActions,
-  useOptionalScreensaver,
   useWindowActions,
   useWindowStateData,
 } from "@tearleads/windowing";
@@ -17,6 +16,7 @@ import {
 } from "../mini-apps/catalog";
 import { isMiniAppId } from "../mini-apps/types";
 import StartIcon from "./StartIcon";
+import { useAvailableScreensaver } from "./screensaver/WebsiteScreensaverProvider";
 import { WebsiteSystemTray } from "./WebsiteSystemTray";
 
 const START_ICON = <StartIcon className="desktop-start-icon" />;
@@ -35,11 +35,11 @@ export default function Taskbar() {
   const { windows } = useWindowStateData();
   const { restore } = useWindowActions();
   const { openMiniApp } = useLauncherNavigationActions();
-  const startScreensaver = useOptionalScreensaver()?.start;
+  const startScreensaver = useAvailableScreensaver()?.start;
   const front = findTopWindow(windows, (entry) => !entry.minimized);
 
   // Desktop context-menu actions also belong here for keyboard access. The
-  // screensaver is left out where the computer cannot run it.
+  // screensaver is left out where it cannot animate.
   const startItems = useMemo(
     (): StartMenuItem[] => [
       ...MINI_APP_ORDER.map(
