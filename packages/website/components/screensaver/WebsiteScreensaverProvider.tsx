@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { GalaxyScreensaver } from "./GalaxyScreensaver";
+import { hasGraphicsAcceleration } from "./graphicsAcceleration";
 import { MatrixRainScreensaver } from "./MatrixRainScreensaver";
 
 export const SCREENSAVER_STORAGE_KEY = "website.screensaver";
@@ -41,9 +42,14 @@ function loadChoice(): ScreensaverChoice {
   }
 }
 
-/** Only an explicit choice persists, just like the site's theme and wallpaper. */
+/**
+ * Only an explicit choice persists, just like the site's theme and wallpaper.
+ * Without graphics acceleration there is no screensaver to start: controls get
+ * `null` from `useOptionalScreensaver` and hide. A saved choice is kept.
+ */
 export function WebsiteScreensaverProvider({ children }: PropsWithChildren) {
   const [choice, setState] = useState(loadChoice);
+  const [supported] = useState(hasGraphicsAcceleration);
   const setChoice = useCallback((next: ScreensaverChoice) => {
     setState(next);
     try {
@@ -66,9 +72,13 @@ export function WebsiteScreensaverProvider({ children }: PropsWithChildren) {
   );
   return (
     <PreferenceContext.Provider value={value}>
-      <ScreensaverProvider screensaver={SCREENSAVERS[choice].screensaver}>
-        {children}
-      </ScreensaverProvider>
+      {supported ? (
+        <ScreensaverProvider screensaver={SCREENSAVERS[choice].screensaver}>
+          {children}
+        </ScreensaverProvider>
+      ) : (
+        children
+      )}
     </PreferenceContext.Provider>
   );
 }

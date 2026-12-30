@@ -142,6 +142,7 @@
       "javascript": {
         "globals": [
           "jest",
+          "before",
           "beforeAll",
           "beforeEach",
           "afterEach",

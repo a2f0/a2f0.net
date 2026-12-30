@@ -1,5 +1,10 @@
 import { $, browser, expect } from "@wdio/globals";
-import { useDesktop, waitForResume, waitForResumeFit } from "../lib/desktop";
+import {
+  stubGraphicsAcceleration,
+  useDesktop,
+  waitForResume,
+  waitForResumeFit,
+} from "../lib/desktop";
 
 const canvas = () => $("dialog.screensaver-overlay canvas");
 const START = ".desktop-taskbar button[aria-label='Menu']";
@@ -23,13 +28,16 @@ const centerOf = (selector: string, text: string | null = null) =>
     text,
   );
 
-async function startFromDesktop() {
-  await browser
+const openDesktopMenu = () =>
+  browser
     .action("pointer")
     .move({ x: 40, y: 760 })
     .down({ button: 2 })
     .up({ button: 2 })
     .perform();
+
+async function startFromDesktop() {
+  await openDesktopMenu();
   await $(".menu").$("button=Start Screensaver").click();
   await expect(canvas()).toBeDisplayed();
   await expect($(".menu")).not.toBeExisting();
@@ -256,5 +264,50 @@ describe("desktop screensavers", () => {
     await expect($("canvas.galaxy-screensaver")).not.toBeExisting();
     await browser.keys("Escape");
     await expect(canvas()).not.toBeExisting();
+  });
+});
+
+describe("desktop without graphics acceleration", () => {
+  useDesktop();
+  // Added after the desktop's own answer, so this one wins.
+  before(() => stubGraphicsAcceleration(false));
+
+  it("offers no screensaver in either menu or Display Properties", async () => {
+    await openDesktopMenu();
+    await expect($(".menu").$("button=Display Properties")).toBeDisplayed();
+    await expect($(".menu").$("button=Start Screensaver")).not.toBeExisting();
+    await browser.keys("Escape");
+    await expect($(".menu")).not.toBeExisting();
+
+    await $(START).click();
+    await expect($(".menu").$("button=Start Screensaver")).not.toBeExisting();
+    await $(".menu").$("button=Display Properties").click();
+    const reset = $(".display-properties-window .display-properties-reset");
+    await expect(reset).toBeDisplayed();
+    await expect($(".display-properties-screensaver")).not.toBeExisting();
+  });
+
+  it("fits Display Properties to the settings that are left", async () => {
+    await browser.setViewport({ width: 1440, height: 960 });
+    await $(START).click();
+    await $(".menu").$("button=Display Properties").click();
+    const layout = () =>
+      browser.execute(() => {
+        const app = document.querySelector(".display-properties-window");
+        const pane = app?.closest<HTMLElement>(".window-body-content-scroll");
+        const frame = app?.closest<HTMLElement>("section.window");
+        if (!app || !pane || !frame?.style.height) return null;
+        return {
+          overflow: pane.scrollHeight - pane.clientHeight,
+          spare: pane.clientHeight - app.getBoundingClientRect().height,
+        };
+      });
+    await browser.waitUntil(async () => (await layout()) !== null, {
+      timeoutMsg: "Display Properties did not fit its content",
+    });
+    const fit = await layout();
+    console.log(`without a screensaver: ${JSON.stringify(fit)}`);
+    expect(fit?.overflow).toBe(0);
+    expect(fit?.spare).toBeLessThan(40);
   });
 });
