@@ -8,18 +8,23 @@ const SOFTWARE_RENDERER =
  * Whether the browser draws with a graphics card. Browsers do not say so
  * directly, so this asks for a WebGL context that refuses to run slowly, then
  * checks that its renderer is not a software one the browser let through. A
- * renderer the browser will not name counts as a graphics card.
+ * renderer the browser will not name counts as a graphics card; WebGL that
+ * throws, as an extension that blocks it may, does not.
  */
 export function hasGraphicsAcceleration(): boolean {
-  const context = document
-    .createElement("canvas")
-    .getContext("webgl", { failIfMajorPerformanceCaveat: true });
-  if (!context) return false;
-  const info = context.getExtension("WEBGL_debug_renderer_info");
-  const renderer = context.getParameter(
-    info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER,
-  );
-  // Browsers limit how many contexts are live at once, and Skyline needs one.
-  context.getExtension("WEBGL_lose_context")?.loseContext();
-  return !SOFTWARE_RENDERER.test(String(renderer));
+  try {
+    const context = document
+      .createElement("canvas")
+      .getContext("webgl", { failIfMajorPerformanceCaveat: true });
+    if (!context) return false;
+    const info = context.getExtension("WEBGL_debug_renderer_info");
+    const renderer = context.getParameter(
+      info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER,
+    );
+    // Browsers limit how many contexts are live at once, and Skyline needs one.
+    context.getExtension("WEBGL_lose_context")?.loseContext();
+    return !SOFTWARE_RENDERER.test(String(renderer));
+  } catch {
+    return false;
+  }
 }

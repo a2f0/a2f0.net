@@ -75,3 +75,16 @@ test("a renderer the browser will not name counts as a graphics card", () => {
   stubRenderer(null);
   expect(hasGraphicsAcceleration()).toBe(true);
 });
+
+test("WebGL that throws has no acceleration and does not break the page", () => {
+  const blocked = () => {
+    throw new Error("WebGL blocked");
+  };
+  const getContext = spyOn(HTMLCanvasElement.prototype, "getContext");
+  getContext.mockImplementation(blocked);
+  expect(hasGraphicsAcceleration()).toBe(false);
+  getContext.mockReturnValue({
+    getExtension: blocked,
+  } as unknown as WebGLRenderingContext);
+  expect(hasGraphicsAcceleration()).toBe(false);
+});
