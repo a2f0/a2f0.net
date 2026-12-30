@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
-import {
-  type ScreensaverControls,
-  useOptionalScreensaver,
-} from "@tearleads/windowing";
+import type { ScreensaverControls } from "@tearleads/windowing";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
@@ -10,6 +7,7 @@ import { registerHappyDom } from "../../test/lib/happyDom";
 import {
   SCREENSAVER_STORAGE_KEY,
   type ScreensaverPreference,
+  useAvailableScreensaver,
   useScreensaverPreference,
   WebsiteScreensaverProvider,
 } from "./WebsiteScreensaverProvider";
@@ -21,7 +19,7 @@ let controls: ScreensaverControls | null;
 
 function Probe() {
   preference = useScreensaverPreference();
-  controls = useOptionalScreensaver();
+  controls = useAvailableScreensaver();
   return <span>{preference.choice}</span>;
 }
 
@@ -142,3 +140,25 @@ test.each([null, "Google SwiftShader"])(
     expect(localStorage.getItem(SCREENSAVER_STORAGE_KEY)).toBe("galaxy");
   },
 );
+
+test("reduced motion withdraws the screensaver live without remounting the desktop", async () => {
+  const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let reduced = true;
+  Object.defineProperty(query, "matches", { get: () => reduced });
+  spyOn(window, "matchMedia").mockReturnValue(query);
+  const change = (next: boolean) =>
+    act(async () => {
+      reduced = next;
+      query.dispatchEvent(new Event("change"));
+    });
+
+  await mount();
+  const desktop = container.querySelector("span");
+  expect(desktop).not.toBeNull();
+  expect(controls).toBeNull();
+  await change(false);
+  expect(controls).not.toBeNull();
+  await change(true);
+  expect(controls).toBeNull();
+  expect(container.querySelector("span")).toBe(desktop);
+});

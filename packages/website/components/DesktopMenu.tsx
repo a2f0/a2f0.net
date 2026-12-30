@@ -4,7 +4,6 @@ import {
   MenuItem,
   type MenuPosition,
   useLauncherNavigationActions,
-  useOptionalScreensaver,
 } from "@tearleads/windowing";
 import {
   type PropsWithChildren,
@@ -14,18 +13,19 @@ import {
 } from "react";
 
 import { MINI_APP_ICON_LABELS, MINI_APP_ICONS } from "../mini-apps/catalog";
+import { useAvailableScreensaver } from "./screensaver/WebsiteScreensaverProvider";
 
 /**
  * The desktop surface, with a context menu on its bare background (the
  * wallpaper and the icon layer let presses through to it) that opens Display
- * Properties or, where the computer can run it, starts the screensaver. Icons
+ * Properties or, where it can animate, starts the screensaver. Icons
  * and windows keep their own menus.
  * The listener is native: the surface is a plain container, not a control,
  * and every action is also keyboard-reachable through the Start menu.
  */
 export function DesktopSurfaceWithMenu({ children }: PropsWithChildren) {
   const { openMiniApp } = useLauncherNavigationActions();
-  const screensaver = useOptionalScreensaver();
+  const screensaver = useAvailableScreensaver();
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const [menu, setMenu] = useState<MenuPosition | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);

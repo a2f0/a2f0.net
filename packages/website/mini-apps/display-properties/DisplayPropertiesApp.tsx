@@ -1,6 +1,5 @@
 import {
   DisplayProperties,
-  useOptionalScreensaver,
   useStartMenuPreferences,
   useSystemTray,
   useTheme,
@@ -12,6 +11,7 @@ import { useEffect, useId } from "react";
 import {
   SCREENSAVERS,
   type ScreensaverChoice,
+  useAvailableScreensaver,
   useScreensaverPreference,
 } from "../../components/screensaver/WebsiteScreensaverProvider";
 import {
@@ -29,7 +29,7 @@ import type { MiniAppProps } from "../types";
 // shorter than that, such as 1440x900's, clamps the window and scrolls the
 // rest.
 const DISPLAY_PROPERTIES_SIZE = { width: 420, height: 790 };
-// The same without the screensaver, where the computer cannot run one.
+// The same without the screensaver, where it cannot animate.
 const SIZE_WITHOUT_SCREENSAVER = { width: 420, height: 725 };
 
 // Forgets the visitor's choices, so a later change to the defaults reaches
@@ -104,10 +104,10 @@ function ScreensaverChoices() {
 
 /**
  * Shared wallpaper/theme settings plus the screensaver choices, which are left
- * out where the computer cannot run a screensaver.
+ * out where a screensaver cannot animate.
  */
 export function DisplayPropertiesApp({ onLoad }: MiniAppProps) {
-  const hasScreensaver = useOptionalScreensaver() !== null;
+  const hasScreensaver = useAvailableScreensaver() !== null;
   useWindowContentSize(
     hasScreensaver ? DISPLAY_PROPERTIES_SIZE : SIZE_WITHOUT_SCREENSAVER,
   );

@@ -112,9 +112,9 @@ stable interface. Keep native Terraform wrappers in `terraform/`.
 `WebsiteScreensaverProvider` stores the artwork choice in `website.screensaver`
 and wires it into windowing's `ScreensaverProvider`, which owns input dismissal
 and focus restoration. Lasers is shared; Galaxy stays in
-`packages/website/components/screensaver/`. Without graphics acceleration it
-mounts no `ScreensaverProvider`, so a control that starts or configures the
-screensaver uses `useOptionalScreensaver` and hides when that is `null`.
+`packages/website/components/screensaver/`. A control that starts or configures
+the screensaver uses `useAvailableScreensaver` and hides when that is `null`:
+with reduced motion on, or without graphics acceleration.
 Browser specs answer the check with `stubGraphicsAcceleration`, since CI has no
 graphics card.
 

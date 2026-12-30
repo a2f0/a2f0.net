@@ -1,4 +1,9 @@
-import { LaserScreensaver, ScreensaverProvider } from "@tearleads/windowing";
+import {
+  LaserScreensaver,
+  type ScreensaverControls,
+  ScreensaverProvider,
+  useScreensaver,
+} from "@tearleads/windowing";
 import {
   createContext,
   type PropsWithChildren,
@@ -11,6 +16,7 @@ import {
 import { GalaxyScreensaver } from "./GalaxyScreensaver";
 import { hasGraphicsAcceleration } from "./graphicsAcceleration";
 import { MatrixRainScreensaver } from "./MatrixRainScreensaver";
+import { useReducedMotion } from "./useReducedMotion";
 
 export const SCREENSAVER_STORAGE_KEY = "website.screensaver";
 
@@ -32,6 +38,7 @@ export interface ScreensaverPreference {
 }
 
 const PreferenceContext = createContext<ScreensaverPreference | null>(null);
+const AvailableContext = createContext(false);
 
 function loadChoice(): ScreensaverChoice {
   try {
@@ -44,12 +51,15 @@ function loadChoice(): ScreensaverChoice {
 
 /**
  * Only an explicit choice persists, just like the site's theme and wallpaper.
- * Without graphics acceleration there is no screensaver to start: controls get
- * `null` from `useOptionalScreensaver` and hide. A saved choice is kept.
+ * The screensaver is available where it can animate: with graphics
+ * acceleration, checked once, and without reduced motion, which can change
+ * while the page is open. Availability is a value rather than a missing
+ * provider, since adding or removing one would remount the whole desktop.
  */
 export function WebsiteScreensaverProvider({ children }: PropsWithChildren) {
   const [choice, setState] = useState(loadChoice);
-  const [supported] = useState(hasGraphicsAcceleration);
+  const [accelerated] = useState(hasGraphicsAcceleration);
+  const available = !useReducedMotion() && accelerated;
   const setChoice = useCallback((next: ScreensaverChoice) => {
     setState(next);
     try {
@@ -72,13 +82,11 @@ export function WebsiteScreensaverProvider({ children }: PropsWithChildren) {
   );
   return (
     <PreferenceContext.Provider value={value}>
-      {supported ? (
+      <AvailableContext.Provider value={available}>
         <ScreensaverProvider screensaver={SCREENSAVERS[choice].screensaver}>
           {children}
         </ScreensaverProvider>
-      ) : (
-        children
-      )}
+      </AvailableContext.Provider>
     </PreferenceContext.Provider>
   );
 }
@@ -89,4 +97,13 @@ export function useScreensaverPreference() {
     throw new Error("Screensaver preferences need WebsiteScreensaverProvider");
   }
   return value;
+}
+
+/**
+ * The screensaver's controls, or `null` where it cannot animate, for controls
+ * that hide there.
+ */
+export function useAvailableScreensaver(): ScreensaverControls | null {
+  const controls = useScreensaver();
+  return useContext(AvailableContext) ? controls : null;
 }

@@ -311,3 +311,46 @@ describe("desktop without graphics acceleration", () => {
     expect(fit?.spare).toBeLessThan(40);
   });
 });
+
+describe("desktop with reduced motion", () => {
+  useDesktop();
+
+  // Changes the system's setting under the open page, as a visitor would.
+  const setReducedMotion = (reduced: boolean) =>
+    browser.sendCommand("Emulation.setEmulatedMedia", {
+      features: [
+        {
+          name: "prefers-reduced-motion",
+          value: reduced ? "reduce" : "no-preference",
+        },
+      ],
+    });
+  afterEach(() => setReducedMotion(false));
+
+  it("withdraws the screensaver and offers it again without a reload", async () => {
+    const choices = () => $(".display-properties-screensaver");
+    const startItem = () => $(".menu").$("button=Start Screensaver");
+    await $(START).click();
+    await $(".menu").$("button=Display Properties").click();
+    await expect(choices()).toBeExisting();
+    const windows = (await windowFrames()).map(({ id }) => id);
+
+    await setReducedMotion(true);
+    await expect(choices()).not.toBeExisting();
+    await openDesktopMenu();
+    await expect($(".menu").$("button=Display Properties")).toBeDisplayed();
+    await expect(startItem()).not.toBeExisting();
+    await browser.keys("Escape");
+    await $(START).click();
+    await expect($(".menu").$("button=Display Properties")).toBeDisplayed();
+    await expect(startItem()).not.toBeExisting();
+    await browser.keys("Escape");
+
+    await setReducedMotion(false);
+    await expect(choices()).toBeExisting();
+    expect((await windowFrames()).map(({ id }) => id)).toEqual(windows);
+    await startFromDesktop();
+    await browser.keys("Escape");
+    await expect(canvas()).not.toBeExisting();
+  });
+});
